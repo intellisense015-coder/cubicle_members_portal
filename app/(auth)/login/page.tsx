@@ -1,0 +1,31 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Check, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui";
+import { setDemoSession } from "@/lib/demo-auth";
+
+export default function LoginPage() {
+  const [email, setEmail] = useState("ahmed@thecubicle.pk");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError("");
+    if (!email.includes("@")) return setError("Enter a valid email address.");
+    if (password.trim().length < 4) return setError("Enter your password to continue.");
+    setLoading(true);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    setDemoSession(remember);
+    toast.success("Welcome back to The Cubicle");
+    window.location.replace("/dashboard");
+  };
+
+  return <main className="relative min-h-screen overflow-hidden bg-[#123f36]"><div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('/the-cubicle-login.png')" }} /><div className="absolute inset-0 bg-[#123f36]/30" /><div className="relative flex min-h-screen items-center justify-end p-4 sm:p-6 lg:p-8"><div className="absolute left-7 top-7 rounded-2xl border border-white/70 bg-white/70 px-3 py-2 shadow-[0_12px_32px_rgba(0,43,34,.18)] backdrop-blur-xl sm:left-10 sm:top-10"><img src="/cubicle-logo-transparent.png" alt="The Cubicle" className="h-auto w-[190px] max-w-[42vw]" /></div><section className="w-full max-w-[560px] rounded-[30px] border border-white/75 bg-white/35 p-7 shadow-[0_30px_100px_rgba(0,43,34,.28)] backdrop-blur-3xl sm:p-10 lg:w-[38vw] lg:max-w-[720px] lg:p-12"><div className="mb-8"><p className="text-sm font-semibold text-forest">The Cubicle</p><h1 className="display mt-3 text-[42px] font-bold leading-tight text-ink sm:text-[48px]">Members portal</h1><p className="mt-3 max-w-md text-[15px] font-semibold leading-7 text-ink">Sign in to book rooms, welcome visitors, follow up on issues, and stay connected to your workspace.</p></div><form onSubmit={submit} className="space-y-5" noValidate><label className="block space-y-2"><span className="text-sm font-semibold text-ink">Email address</span><span className="relative block"><Mail size={17} className="pointer-events-none absolute left-3.5 top-3.5 text-muted" /><input aria-label="Email" value={email} onChange={(event) => setEmail(event.target.value)} type="email" autoComplete="email" className="min-h-12 w-full rounded-2xl border border-line bg-white px-3.5 pl-11 text-sm text-ink" /></span></label><label className="block space-y-2"><span className="text-sm font-semibold text-ink">Password</span><span className="relative block"><LockKeyhole size={17} className="pointer-events-none absolute left-3.5 top-3.5 text-muted" /><input aria-label="Password" value={password} onChange={(event) => setPassword(event.target.value)} type={showPassword ? "text" : "password"} autoComplete="current-password" className="min-h-12 w-full rounded-2xl border border-line bg-white px-3.5 pl-11 pr-12 text-sm text-ink" placeholder="Enter your password" /><button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-2 top-1 flex h-10 w-10 items-center justify-center rounded-xl text-muted" aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></span></label>{error && <p role="alert" className="rounded-2xl bg-red/10 px-3.5 py-3 text-sm font-semibold text-red">{error}</p>}<div className="flex items-center justify-between gap-3"><label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-ink"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} className="h-4 w-4 accent-forest" />Remember me</label><Link href="/forgot-password" className="text-sm font-semibold text-forest hover:underline">Forgot password?</Link></div><Button type="submit" className="min-h-12 w-full" disabled={loading}>{loading ? "Signing in…" : "Sign in to member portal"}</Button></form><div className="mt-6 flex items-start gap-2 rounded-2xl border border-white/75 bg-white/70 px-4 py-3 text-xs leading-5 text-muted"><Check size={15} className="mt-0.5 shrink-0 text-forest" />Demo mode is active. Your frontend demo data is stored in this browser.</div></section></div></main>;
+}

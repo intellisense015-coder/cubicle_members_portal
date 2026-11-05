@@ -1,0 +1,2125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Cubicle — Members Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F7F3EE;
+    --warm-white: #FDFAF7;
+    --terracotta: #C4663A;
+    --terracotta-light: #E8835A;
+    --terracotta-pale: #F5E6DF;
+    --forest: #2D4A3E;
+    --forest-light: #3D6455;
+    --sage: #7A9E8E;
+    --sage-pale: #EAF2EE;
+    --amber: #D4943A;
+    --amber-pale: #FDF3E3;
+    --red: #C0392B;
+    --red-pale: #FDECEC;
+    --charcoal: #2C2C2C;
+    --mid: #6B6B6B;
+    --light: #A8A8A8;
+    --border: #E8E0D8;
+    --shadow: 0 2px 12px rgba(44,44,44,0.08);
+    --shadow-lg: 0 8px 32px rgba(44,44,44,0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--charcoal); min-height: 100vh; overflow-x: hidden; }
+
+
+  /* ── SIDEBAR ── */
+  .sidebar { position:fixed; left:0; top:0; bottom:0; width:264px; background:var(--forest); display:flex; flex-direction:column; z-index:100; overflow-y:auto; }
+  .sidebar-brand { padding:28px 24px 18px; border-bottom:1px solid rgba(255,255,255,.08); }
+  .brand-name { font-family:'DM Serif Display',serif; font-size:22px; color:var(--cream); letter-spacing:-.3px; }
+  .brand-tag { font-size:11px; color:var(--sage); letter-spacing:.08em; text-transform:uppercase; margin-top:3px; }
+  .role-toggle { margin:14px 16px; background:rgba(255,255,255,.06); border-radius:10px; padding:4px; display:flex; }
+  .role-btn { flex:1; padding:7px; border:none; border-radius:7px; font-family:'DM Sans',sans-serif; font-size:12px; font-weight:500; cursor:pointer; transition:all .2s; background:transparent; color:var(--sage); }
+  .role-btn.active { background:var(--terracotta); color:white; }
+  .nav-section { padding:8px 14px 4px; font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:rgba(255,255,255,.25); margin-top:8px; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:10px 14px; margin:2px 8px; border-radius:9px; cursor:pointer; font-size:13.5px; font-weight:400; color:rgba(255,255,255,.65); transition:all .18s; border:none; background:none; width:calc(100% - 16px); text-align:left; }
+  .nav-item:hover { background:rgba(255,255,255,.07); color:white; }
+  .nav-item.active { background:rgba(196,102,58,.22); color:var(--terracotta-light); font-weight:500; }
+  .nav-icon { font-size:15px; width:20px; text-align:center; }
+  .nav-badge { margin-left:auto; background:var(--terracotta); color:white; font-size:10px; font-weight:600; padding:2px 7px; border-radius:20px; }
+  .nav-badge.red { background:var(--red); }
+  .sidebar-footer { margin-top:auto; padding:16px 20px; border-top:1px solid rgba(255,255,255,.08); }
+  .user-chip { display:flex; align-items:center; gap:10px; }
+  .avatar { width:34px; height:34px; border-radius:50%; background:var(--terracotta); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; color:white; flex-shrink:0; }
+  .user-name { font-size:13px; font-weight:500; color:var(--cream); }
+  .user-role { font-size:11px; color:var(--sage); }
+
+  /* ── MAIN ── */
+  .main { margin-left:264px; min-height:100vh; }
+
+  /* ── ANNOUNCEMENT BANNER ── */
+  .announcement-bar { display:none; padding:12px 28px; font-size:13px; font-weight:500; align-items:center; gap:12px; border-bottom:1px solid rgba(0,0,0,.08); }
+  .announcement-bar.info { display:flex; background:var(--amber-pale); color:#7A4B0A; }
+  .announcement-bar.emergency { display:flex; background:var(--red-pale); color:var(--red); }
+  .ann-icon { font-size:16px; flex-shrink:0; }
+  .ann-text { flex:1; }
+  .ann-close { cursor:pointer; opacity:.5; font-size:18px; line-height:1; }
+  .ann-close:hover { opacity:1; }
+
+  .topbar { background:var(--warm-white); border-bottom:1px solid var(--border); padding:15px 30px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:50; }
+  .page-title { font-family:'DM Serif Display',serif; font-size:21px; color:var(--charcoal); }
+  .topbar-right { display:flex; align-items:center; gap:12px; }
+  .topbar-date { font-size:13px; color:var(--mid); }
+  .hours-chip { display:flex; align-items:center; gap:6px; padding:6px 12px; border-radius:8px; background:var(--sage-pale); border:1px solid var(--sage); font-size:12px; font-weight:500; color:var(--forest); cursor:pointer; }
+  .hours-chip:hover { background:var(--sage); color:white; }
+
+  .content { padding:28px 30px; }
+  .page { display:none; }
+  .page.active { display:block; animation:fadeUp .22s ease; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ── CARDS ── */
+  .card { background:var(--warm-white); border:1px solid var(--border); border-radius:16px; padding:24px; box-shadow:var(--shadow); }
+  .card-title { font-family:'DM Serif Display',serif; font-size:17px; color:var(--charcoal); margin-bottom:16px; }
+  .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+
+  .stats-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:14px; margin-bottom:24px; }
+  .stat-card { background:var(--warm-white); border:1px solid var(--border); border-radius:14px; padding:18px; position:relative; overflow:hidden; }
+  .stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--terracotta); border-radius:14px 14px 0 0; }
+  .stat-card.green::before { background:var(--forest); }
+  .stat-card.amber::before { background:var(--amber); }
+  .stat-card.sage::before  { background:var(--sage); }
+  .stat-card.red::before   { background:var(--red); }
+  .stat-num { font-family:'DM Serif Display',serif; font-size:30px; color:var(--charcoal); line-height:1; }
+  .stat-label { font-size:11px; color:var(--mid); margin-top:5px; font-weight:500; text-transform:uppercase; letter-spacing:.05em; }
+  .stat-sub { font-size:11px; color:var(--light); margin-top:3px; }
+
+  .two-col { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px; }
+  .three-col { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+
+  /* ── FORMS ── */
+  .form-group { margin-bottom:15px; }
+  .form-label { display:block; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--mid); margin-bottom:5px; }
+  .form-input,.form-select,.form-textarea { width:100%; padding:9px 13px; border:1.5px solid var(--border); border-radius:9px; font-family:'DM Sans',sans-serif; font-size:14px; background:var(--cream); color:var(--charcoal); transition:border-color .18s; outline:none; }
+  .form-input:focus,.form-select:focus,.form-textarea:focus { border-color:var(--terracotta); }
+  .form-textarea { resize:vertical; min-height:78px; }
+  .two-inputs { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+  /* ── BUTTONS ── */
+  .btn { padding:9px 20px; border-radius:9px; font-family:'DM Sans',sans-serif; font-size:13.5px; font-weight:500; cursor:pointer; border:none; transition:all .18s; }
+  .btn-primary { background:var(--terracotta); color:white; }
+  .btn-primary:hover { background:var(--terracotta-light); transform:translateY(-1px); }
+  .btn-secondary { background:var(--cream); color:var(--charcoal); border:1.5px solid var(--border); }
+  .btn-secondary:hover { border-color:var(--terracotta); }
+  .btn-forest { background:var(--forest); color:white; }
+  .btn-forest:hover { background:var(--forest-light); }
+  .btn-red { background:var(--red); color:white; }
+  .btn-red:hover { opacity:.88; }
+
+  /* ── TAGS ── */
+  .tag { display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:500; }
+  .tag-open { background:var(--terracotta-pale); color:var(--terracotta); }
+  .tag-prog { background:var(--amber-pale); color:var(--amber); }
+  .tag-done { background:var(--sage-pale); color:var(--forest); }
+  .tag-new  { background:var(--forest); color:var(--cream); }
+  .tag-emerg{ background:var(--red-pale); color:var(--red); }
+
+  /* ── ROOM BOOKINGS ── */
+  .room-tabs { display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
+  .room-tab { padding:8px 16px; border-radius:8px; border:1.5px solid var(--border); font-size:13px; font-weight:500; cursor:pointer; transition:all .18s; background:var(--warm-white); color:var(--mid); }
+  .room-tab.active { background:var(--terracotta); border-color:var(--terracotta); color:white; }
+  .time-grid { display:grid; grid-template-columns:68px repeat(5,1fr); gap:2px; font-size:12px; }
+  .tg-header { background:var(--cream); padding:8px 4px; text-align:center; font-weight:600; border-radius:6px; color:var(--charcoal); font-size:11px; }
+  .tg-time { padding:9px 6px; color:var(--mid); font-size:11px; display:flex; align-items:center; font-weight:500; }
+  .tg-slot { padding:4px; border-radius:6px; cursor:pointer; transition:all .15s; min-height:34px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:500; }
+  .tg-slot.free { background:var(--sage-pale); color:var(--forest-light); border:1px dashed var(--sage); }
+  .tg-slot.free:hover { background:var(--sage); color:white; }
+  .tg-slot.booked { background:var(--terracotta-pale); color:var(--terracotta); border:1px solid var(--terracotta-light); cursor:default; }
+  .tg-slot.mine { background:var(--forest); color:var(--cream); border:1px solid var(--forest); cursor:default; }
+  .tg-slot.blocked { background:var(--cream); color:var(--light); cursor:default; }
+  .legend { display:flex; gap:14px; margin-top:12px; flex-wrap:wrap; }
+  .legend-item { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--mid); }
+  .legend-dot { width:12px; height:12px; border-radius:3px; }
+
+  /* ── ISSUES ── */
+  .issue-item { display:flex; align-items:flex-start; gap:12px; padding:14px; border-radius:12px; border:1px solid var(--border); background:var(--warm-white); margin-bottom:9px; transition:box-shadow .18s; }
+  .issue-item:hover { box-shadow:var(--shadow); }
+  .issue-icon { width:36px; height:36px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0; }
+  .issue-icon.open { background:var(--terracotta-pale); }
+  .issue-icon.prog { background:var(--amber-pale); }
+  .issue-icon.done { background:var(--sage-pale); }
+  .issue-body { flex:1; }
+  .issue-title { font-size:14px; font-weight:500; color:var(--charcoal); }
+  .issue-meta  { font-size:12px; color:var(--mid); margin-top:3px; }
+
+  /* ── VISITORS ── */
+  .visitor-item { display:flex; align-items:center; gap:12px; padding:13px 14px; border:1px solid var(--border); border-radius:12px; background:var(--warm-white); margin-bottom:9px; }
+  .vis-avatar { width:38px; height:38px; border-radius:50%; background:var(--amber-pale); display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0; }
+  .vis-info { flex:1; }
+  .vis-name { font-size:14px; font-weight:500; }
+  .vis-meta { font-size:12px; color:var(--mid); margin-top:2px; }
+  .vis-time { font-size:12px; color:var(--mid); text-align:right; }
+
+  /* ── REQUESTS ── */
+  .req-card { border:1px solid var(--border); border-radius:12px; padding:15px; background:var(--warm-white); margin-bottom:9px; display:flex; align-items:flex-start; gap:12px; }
+  .req-icon { width:36px; height:36px; border-radius:9px; background:var(--amber-pale); display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0; }
+
+  /* ── WORKING HOURS ── */
+  .hours-display { display:flex; align-items:center; gap:12px; padding:16px 20px; border-radius:12px; background:var(--sage-pale); border:1px solid var(--sage); margin-bottom:16px; }
+  .hours-time { font-family:'DM Serif Display',serif; font-size:26px; color:var(--forest); }
+  .hours-sep { font-size:20px; color:var(--sage); }
+  .hours-info { font-size:12px; color:var(--mid); }
+  .day-pills { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+  .day-pill { padding:7px 14px; border-radius:8px; border:1.5px solid var(--border); font-size:12px; font-weight:500; cursor:pointer; transition:all .15s; background:var(--warm-white); color:var(--mid); }
+  .day-pill.active { background:var(--forest); color:white; border-color:var(--forest); }
+  .usage-bar-wrap { margin-bottom:6px; }
+  .usage-label { display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px; }
+  .progress-bar { height:6px; background:var(--cream); border-radius:99px; overflow:hidden; }
+  .progress-fill { height:100%; border-radius:99px; transition:width .5s ease; }
+  .pf-green { background:var(--forest); }
+  .pf-amber { background:var(--amber); }
+  .pf-red   { background:var(--red); }
+
+  /* ── ANNOUNCEMENTS ── */
+  .ann-card { border-radius:14px; padding:18px; margin-bottom:12px; border:1px solid; }
+  .ann-card.info { background:var(--amber-pale); border-color:#E6BE8A; }
+  .ann-card.emergency { background:var(--red-pale); border-color:#E8AAAA; }
+  .ann-card.general { background:var(--sage-pale); border-color:var(--sage); }
+  .ann-card-title { font-size:14px; font-weight:500; margin-bottom:4px; }
+  .ann-card.info .ann-card-title { color:#7A4B0A; }
+  .ann-card.emergency .ann-card-title { color:var(--red); }
+  .ann-card.general .ann-card-title { color:var(--forest); }
+  .ann-card-body { font-size:13px; color:var(--mid); }
+  .ann-card-meta { font-size:11px; color:var(--light); margin-top:8px; }
+
+  /* ── FEEDBACK ── */
+  .star-row { display:flex; gap:6px; margin-bottom:4px; }
+  .star { font-size:24px; cursor:pointer; transition:transform .12s; filter:grayscale(1) opacity(.4); }
+  .star.lit { filter:none; }
+  .star:hover { transform:scale(1.15); }
+  .rating-label { font-size:12px; color:var(--mid); margin-left:4px; }
+  .rating-group { margin-bottom:18px; padding:14px; border-radius:12px; background:var(--cream); border:1px solid var(--border); }
+  .rating-title { font-size:13px; font-weight:600; color:var(--charcoal); margin-bottom:10px; }
+  .feedback-prev { border:1px solid var(--border); border-radius:12px; padding:16px; background:var(--warm-white); margin-bottom:10px; }
+  .feedback-meta { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .feedback-member { font-size:13px; font-weight:500; }
+  .feedback-score { font-size:13px; color:var(--amber); }
+  .feedback-text { font-size:13px; color:var(--mid); }
+
+  /* ── TABLE ── */
+  .data-table { width:100%; border-collapse:collapse; font-size:13px; }
+  .data-table th { text-align:left; padding:9px 13px; background:var(--cream); color:var(--mid); font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; border-bottom:1px solid var(--border); }
+  .data-table td { padding:11px 13px; border-bottom:1px solid var(--border); color:var(--charcoal); vertical-align:middle; }
+  .data-table tr:last-child td { border-bottom:none; }
+  .data-table tr:hover td { background:var(--cream); }
+
+  /* ── OFFICE GRID ── */
+  .office-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:9px; }
+  .office-card { border:1px solid var(--border); border-radius:11px; padding:13px 10px; text-align:center; background:var(--warm-white); cursor:pointer; transition:all .18s; }
+  .office-card:hover { box-shadow:var(--shadow); transform:translateY(-2px); }
+  .office-card.vacant { border-color:var(--sage); background:var(--sage-pale); }
+  .office-card.occupied { border-color:var(--terracotta-light); background:var(--terracotta-pale); }
+  .office-num { font-family:'DM Serif Display',serif; font-size:19px; color:var(--charcoal); }
+  .office-cap { font-size:11px; color:var(--mid); margin-top:2px; }
+  .office-status { font-size:11px; font-weight:600; margin-top:5px; }
+  .office-card.vacant .office-status { color:var(--forest); }
+  .office-card.occupied .office-status { color:var(--terracotta); }
+
+  /* ── MODAL ── */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(44,44,44,.5); backdrop-filter:blur(4px); z-index:500; align-items:center; justify-content:center; }
+  .modal-overlay.open { display:flex; animation:fadeIn .2s ease; }
+  @keyframes fadeIn { from{opacity:0}to{opacity:1} }
+  .modal { background:var(--warm-white); border-radius:20px; padding:26px; width:500px; max-width:95vw; box-shadow:var(--shadow-lg); animation:slideUp .22s ease; max-height:90vh; overflow-y:auto; }
+  @keyframes slideUp { from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1} }
+  .modal-title { font-family:'DM Serif Display',serif; font-size:20px; margin-bottom:18px; color:var(--charcoal); }
+  .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:18px; }
+
+  /* ── TOAST ── */
+  .toast { position:fixed; bottom:26px; right:26px; background:var(--forest); color:var(--cream); padding:13px 18px; border-radius:12px; font-size:13px; font-weight:500; box-shadow:var(--shadow-lg); z-index:9000; transform:translateY(80px); opacity:0; transition:all .3s cubic-bezier(.34,1.56,.64,1); }
+  .toast.show { transform:translateY(0); opacity:1; }
+
+  /* ── DIVIDER ── */
+  hr.div { border:none; border-top:1px solid var(--border); margin:18px 0; }
+
+  /* ── INVOICES ── */
+  .inv-card { border:1px solid var(--border); border-radius:14px; background:var(--warm-white); margin-bottom:12px; overflow:hidden; transition:box-shadow .18s; }
+  .inv-card:hover { box-shadow:var(--shadow); }
+  .inv-header { display:flex; align-items:center; gap:14px; padding:16px 18px; cursor:pointer; }
+  .inv-icon { width:42px; height:42px; border-radius:11px; display:flex; align-items:center; justify-content:center; font-size:19px; flex-shrink:0; }
+  .inv-icon.unpaid  { background:var(--terracotta-pale); }
+  .inv-icon.pending { background:var(--amber-pale); }
+  .inv-icon.paid    { background:var(--sage-pale); }
+  .inv-icon.overdue { background:var(--red-pale); }
+  .inv-meta { flex:1; }
+  .inv-num  { font-size:13px; font-weight:600; color:var(--charcoal); }
+  .inv-desc { font-size:12px; color:var(--mid); margin-top:2px; }
+  .inv-amount { font-family:'DM Serif Display',serif; font-size:20px; color:var(--charcoal); text-align:right; }
+  .inv-amount-label { font-size:11px; color:var(--mid); text-align:right; }
+  .inv-body { padding:0 18px 18px; border-top:1px solid var(--border); display:none; }
+  .inv-body.open { display:block; padding-top:16px; }
+  .inv-line { display:flex; justify-content:space-between; font-size:13px; padding:7px 0; border-bottom:1px solid var(--border); }
+  .inv-line:last-of-type { border-bottom:none; }
+  .inv-line.total { font-weight:600; font-size:14px; border-top:2px solid var(--border); border-bottom:none; margin-top:4px; padding-top:10px; }
+  .proof-box { margin-top:14px; border:2px dashed var(--border); border-radius:10px; padding:16px; text-align:center; cursor:pointer; transition:border-color .18s; }
+  .proof-box:hover { border-color:var(--terracotta); }
+  .proof-box input { display:none; }
+  .proof-uploaded { display:none; align-items:center; gap:10px; margin-top:12px; padding:10px 14px; border-radius:9px; background:var(--sage-pale); border:1px solid var(--sage); font-size:13px; color:var(--forest); font-weight:500; }
+  .tag-overdue { background:var(--red-pale); color:var(--red); }
+  .tag-unpaid  { background:var(--terracotta-pale); color:var(--terracotta); }
+  .tag-pending { background:var(--amber-pale); color:var(--amber); }
+  .tag-paid    { background:var(--sage-pale); color:var(--forest); }
+
+  /* ── LOGIN PAGE ── */
+  .login-screen { position:fixed; inset:0; z-index:2000; display:flex; align-items:stretch; }
+  .login-left { width:42%; background:var(--forest); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:48px; position:relative; overflow:hidden; }
+  .login-left::before { content:''; position:absolute; width:500px; height:500px; border-radius:50%; background:rgba(122,158,142,.08); top:-100px; right:-150px; }
+  .login-left::after  { content:''; position:absolute; width:300px; height:300px; border-radius:50%; background:rgba(196,102,58,.06); bottom:-80px; left:-80px; }
+  .login-brand { position:relative; z-index:1; text-align:center; }
+  .login-logo  { width:64px; height:64px; border-radius:18px; background:var(--terracotta); display:flex; align-items:center; justify-content:center; font-size:28px; margin:0 auto 20px; box-shadow:0 8px 24px rgba(196,102,58,.35); }
+  .login-brand-name { font-family:'DM Serif Display',serif; font-size:32px; color:var(--cream); letter-spacing:-.5px; }
+  .login-brand-sub  { font-size:13px; color:var(--sage); margin-top:6px; letter-spacing:.06em; text-transform:uppercase; }
+  .login-tagline { color:rgba(255,255,255,.45); font-size:13px; margin-top:32px; line-height:1.7; text-align:center; max-width:240px; position:relative; z-index:1; }
+  .login-pills { display:flex; gap:10px; margin-top:28px; position:relative; z-index:1; flex-wrap:wrap; justify-content:center; }
+  .login-pill { padding:6px 14px; border-radius:20px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.1); font-size:12px; color:rgba(255,255,255,.55); }
+  .login-right { flex:1; background:var(--warm-white); display:flex; align-items:center; justify-content:center; padding:48px; }
+  .login-box { width:100%; max-width:400px; }
+  .login-tab-row { display:flex; background:var(--cream); border-radius:12px; padding:4px; margin-bottom:32px; }
+  .login-tab { flex:1; padding:10px; border:none; border-radius:9px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:500; cursor:pointer; transition:all .2s; background:transparent; color:var(--mid); }
+  .login-tab.active { background:var(--warm-white); color:var(--charcoal); box-shadow:var(--shadow); }
+  .login-heading { font-family:'DM Serif Display',serif; font-size:26px; color:var(--charcoal); margin-bottom:6px; }
+  .login-sub { font-size:13px; color:var(--mid); margin-bottom:28px; }
+  .login-field { margin-bottom:16px; }
+  .login-label { display:block; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--mid); margin-bottom:6px; }
+  .login-input { width:100%; padding:11px 14px; border:1.5px solid var(--border); border-radius:10px; font-family:'DM Sans',sans-serif; font-size:14px; background:var(--cream); color:var(--charcoal); outline:none; transition:border-color .18s; }
+  .login-input:focus { border-color:var(--terracotta); background:var(--warm-white); }
+  .login-btn { width:100%; padding:13px; border:none; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:15px; font-weight:600; cursor:pointer; margin-top:8px; transition:all .2s; }
+  .login-btn.member { background:var(--terracotta); color:white; }
+  .login-btn.member:hover { background:var(--terracotta-light); transform:translateY(-1px); box-shadow:0 4px 16px rgba(196,102,58,.3); }
+  .login-btn.admin  { background:var(--forest); color:white; }
+  .login-btn.admin:hover  { background:var(--forest-light); transform:translateY(-1px); box-shadow:0 4px 16px rgba(45,74,62,.3); }
+  .login-err { display:none; background:var(--red-pale); border:1px solid #E8AAAA; color:var(--red); font-size:13px; padding:10px 14px; border-radius:9px; margin-bottom:14px; }
+  .login-err.show { display:block; }
+  .login-forgot { text-align:right; margin-top:10px; font-size:12px; color:var(--mid); cursor:pointer; }
+  .login-forgot:hover { color:var(--terracotta); }
+  .login-divider { text-align:center; font-size:12px; color:var(--light); margin:20px 0; position:relative; }
+  .login-divider::before,.login-divider::after { content:''; position:absolute; top:50%; width:42%; height:1px; background:var(--border); }
+  .login-divider::before { left:0; } .login-divider::after { right:0; }
+  .login-demo-row { display:flex; flex-direction:column; gap:8px; }
+  .demo-cred { padding:10px 14px; border-radius:9px; border:1.5px solid var(--border); background:var(--cream); cursor:pointer; transition:all .15s; }
+  .demo-cred:hover { border-color:var(--terracotta); background:var(--terracotta-pale); }
+  .demo-cred-label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--mid); }
+  .demo-cred-val { font-size:13px; color:var(--charcoal); margin-top:2px; font-weight:500; }
+  .login-screen.hidden { display:none; }
+
+  /* ── FEEDBACK GATE OVERLAY ── */
+  .feedback-gate { display:none; position:fixed; inset:0; z-index:1500; background:rgba(44,44,44,.72); backdrop-filter:blur(8px); align-items:center; justify-content:center; }
+  .feedback-gate.active { display:flex; animation:fadeIn .3s ease; }
+  .gate-box { background:var(--warm-white); border-radius:24px; padding:40px 36px; max-width:440px; width:90%; box-shadow:var(--shadow-lg); text-align:center; animation:slideUp .28s ease; }
+  .gate-icon { font-size:52px; margin-bottom:16px; }
+  .gate-title { font-family:'DM Serif Display',serif; font-size:24px; color:var(--charcoal); margin-bottom:10px; }
+  .gate-body { font-size:14px; color:var(--mid); line-height:1.7; margin-bottom:24px; }
+  .gate-month { display:inline-block; background:var(--terracotta-pale); color:var(--terracotta); font-weight:600; font-size:13px; padding:4px 14px; border-radius:20px; margin-bottom:20px; }
+  .gate-progress { background:var(--cream); border-radius:99px; height:6px; margin-bottom:24px; overflow:hidden; }
+  .gate-progress-fill { height:100%; border-radius:99px; background:var(--terracotta); transition:width .6s ease; }
+
+  @media (max-width:700px) {
+    .login-left { display:none; }
+    .login-right { padding:28px 20px; }
+  }
+
+  @media (max-width:900px) {
+    .sidebar{width:220px} .main{margin-left:220px}
+    .two-col,.three-col{grid-template-columns:1fr}
+    .two-inputs{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     MEMBER LOGIN SCREEN
+══════════════════════════════════════════ -->
+<div class="login-screen" id="login-screen">
+
+  <!-- Left panel — branding -->
+  <div class="login-left">
+    <div class="login-brand">
+      <div class="login-logo">🏢</div>
+      <div class="login-brand-name">The Cubicle</div>
+      <div class="login-brand-sub">Members Portal · Gulberg 3, Lahore</div>
+    </div>
+    <div class="login-tagline">Your workspace, your community. Everything you need — bookings, invoices, support — in one place.</div>
+    <div class="login-pills">
+      <div class="login-pill">📅 Room Bookings</div>
+      <div class="login-pill">🧾 Invoices</div>
+      <div class="login-pill">🔧 Issue Reports</div>
+      <div class="login-pill">📢 Announcements</div>
+      <div class="login-pill">👤 Visitors</div>
+      <div class="login-pill">⏰ Working Hours</div>
+    </div>
+  </div>
+
+  <!-- Right panel — member login only -->
+  <div class="login-right">
+    <div class="login-box">
+      <div class="login-heading">Welcome back 👋</div>
+      <div class="login-sub">Sign in to your member account</div>
+
+      <div class="login-err" id="member-err">Incorrect email or password. Please try again.</div>
+
+      <div class="login-field">
+        <label class="login-label">Email address</label>
+        <input class="login-input" type="email" id="member-email" placeholder="yourname@example.com" value="ahmed@thecubicle.pk">
+      </div>
+      <div class="login-field">
+        <label class="login-label">Password</label>
+        <input class="login-input" type="password" id="member-pass" placeholder="••••••••" value="member123">
+      </div>
+      <button class="login-btn member" onclick="doLogin('member')">Sign In to Portal</button>
+      <div class="login-forgot">Forgot password? Contact The Cubicle team</div>
+
+      <div class="login-divider">demo accounts</div>
+      <div class="login-demo-row">
+        <div class="demo-cred" onclick="fillDemo('ahmed@thecubicle.pk','member123')">
+          <div class="demo-cred-label">Member · Office 7</div>
+          <div class="demo-cred-val">ahmed@thecubicle.pk · member123</div>
+        </div>
+        <div class="demo-cred" onclick="fillDemo('zara@thecubicle.pk','member123')">
+          <div class="demo-cred-label">Member · 12-person office</div>
+          <div class="demo-cred-val">zara@thecubicle.pk · member123</div>
+        </div>
+      </div>
+
+      <!-- Hidden admin trigger — tiny, no label, no hint -->
+      <div id="admin-trigger-zone" style="margin-top:32px;text-align:center;">
+        <span id="admin-dot" onclick="adminDotClick()" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--border);cursor:pointer;transition:background .3s;" title=""></span>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- END MEMBER LOGIN -->
+
+<!-- ══════════════════════════════════════════
+     ADMIN LOGIN SCREEN (separate, hidden)
+══════════════════════════════════════════ -->
+<div class="login-screen hidden" id="admin-login-screen">
+  <div class="login-left" style="background:#1a1a2e;">
+    <div class="login-brand">
+      <div class="login-brand-name" style="color:#e8e0d8;font-size:16px;margin-top:8px;">Admin Access</div>
+      <div class="login-brand-sub" style="color:#6b7280;">The Cubicle · Restricted Area</div>
+    </div>
+    <div class="login-tagline" style="color:rgba(255,255,255,.3);">This portal is for authorised staff only. Unauthorised access attempts are logged.</div>
+    <div style="margin-top:40px;position:relative;z-index:1;">
+      <div style="width:48px;height:2px;background:rgba(255,255,255,.08);border-radius:99px;margin:0 auto 10px;"></div>
+      <div style="width:32px;height:2px;background:rgba(255,255,255,.05);border-radius:99px;margin:0 auto;"></div>
+    </div>
+  </div>
+
+  <div class="login-right" style="background:#f9f9fb;">
+    <div class="login-box">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:28px;">
+        <div style="width:36px;height:36px;border-radius:9px;background:#1a1a2e;display:flex;align-items:center;justify-content:center;font-size:16px;">🔐</div>
+        <div>
+          <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--mid);">The Cubicle</div>
+          <div style="font-size:12px;color:var(--light);">Staff Administration Portal</div>
+        </div>
+      </div>
+
+      <div class="login-heading">Admin Sign In</div>
+      <div class="login-sub">Enter your staff credentials to continue</div>
+
+      <div class="login-err" id="admin-err">Incorrect credentials. This attempt has been logged.</div>
+
+      <div class="login-field">
+        <label class="login-label">Admin Email</label>
+        <input class="login-input" type="email" id="admin-email" placeholder="admin@thecubicle.pk" value="admin@thecubicle.pk" autocomplete="off">
+      </div>
+      <div class="login-field">
+        <label class="login-label">Password</label>
+        <input class="login-input" type="password" id="admin-pass" placeholder="••••••••" value="admin123" autocomplete="new-password">
+      </div>
+      <button class="login-btn admin" onclick="doLogin('admin')">Access Admin Portal</button>
+
+      <div style="margin-top:16px;text-align:center;">
+        <span onclick="showMemberLogin()" style="font-size:12px;color:var(--light);cursor:pointer;transition:color .18s;" onmouseover="this.style.color='var(--mid)'" onmouseout="this.style.color='var(--light)'">← Back to member login</span>
+      </div>
+
+      <div class="login-divider" style="margin-top:24px;">demo</div>
+      <div class="login-demo-row">
+        <div class="demo-cred" onclick="fillAdminDemo()" style="border-color:#c8c8d4;">
+          <div class="demo-cred-label">Admin · The Cubicle Gulberg 3</div>
+          <div class="demo-cred-val">admin@thecubicle.pk · admin123</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- END ADMIN LOGIN -->
+
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="app-sidebar" style="display:none;">
+  <div class="sidebar-brand">
+    <div class="brand-name">The Cubicle</div>
+    <div class="brand-tag">Members Portal · Gulberg 3</div>
+  </div>
+
+  <div class="role-toggle">
+    <button class="role-btn active" onclick="setRole('member',event)">Member</button>
+    <button class="role-btn" onclick="setRole('admin',event)">Admin</button>
+  </div>
+
+  <!-- Member nav -->
+  <div id="member-nav">
+    <div class="nav-section">My Space</div>
+    <button class="nav-item active" onclick="showPage('dashboard')"><span class="nav-icon">🏠</span> Dashboard</button>
+    <button class="nav-item" onclick="showPage('bookings')"><span class="nav-icon">📅</span> Book a Room</button>
+    <button class="nav-item" onclick="showPage('my-bookings')"><span class="nav-icon">🗂</span> My Bookings</button>
+    <button class="nav-item" onclick="showPage('hours')"><span class="nav-icon">⏰</span> Working Hours</button>
+
+    <div class="nav-section">Community</div>
+    <button class="nav-item" onclick="showPage('announcements')"><span class="nav-icon">📢</span> Announcements <span class="nav-badge red" id="ann-badge">1</span></button>
+    <button class="nav-item" onclick="showPage('issues')"><span class="nav-icon">🔧</span> Report Issue <span class="nav-badge" id="issue-badge">2</span></button>
+    <button class="nav-item" onclick="showPage('visitors')"><span class="nav-icon">👤</span> Visitors</button>
+    <button class="nav-item" onclick="showPage('requests')"><span class="nav-icon">✨</span> Special Requests</button>
+    <button class="nav-item" onclick="showPage('feedback')"><span class="nav-icon">💬</span> Monthly Feedback</button>
+    <button class="nav-item" onclick="showPage('invoices')"><span class="nav-icon">🧾</span> Invoices <span class="nav-badge red" id="inv-badge">1</span></button>
+  </div>
+
+  <!-- Admin nav -->
+  <div id="admin-nav" style="display:none">
+    <div class="nav-section">Overview</div>
+    <button class="nav-item" onclick="showPage('admin-dash')"><span class="nav-icon">📊</span> Admin Dashboard</button>
+    <button class="nav-item" onclick="showPage('admin-bookings')"><span class="nav-icon">📅</span> All Bookings</button>
+    <button class="nav-item" onclick="showPage('admin-occupancy')"><span class="nav-icon">🏢</span> Occupancy</button>
+
+    <div class="nav-section">Operations</div>
+    <button class="nav-item" onclick="showPage('admin-announce')"><span class="nav-icon">📢</span> Announcements <span class="nav-badge red">2</span></button>
+    <button class="nav-item" onclick="showPage('admin-issues')"><span class="nav-icon">🔧</span> Issues <span class="nav-badge">3</span></button>
+    <button class="nav-item" onclick="showPage('admin-visitors')"><span class="nav-icon">👥</span> Visitor Log</button>
+    <button class="nav-item" onclick="showPage('admin-requests')"><span class="nav-icon">✨</span> Special Requests <span class="nav-badge">2</span></button>
+    <button class="nav-item" onclick="showPage('admin-feedback')"><span class="nav-icon">💬</span> Feedback Reports</button>
+    <button class="nav-item" onclick="showPage('admin-hours')"><span class="nav-icon">⏰</span> Hours Overview</button>
+    <button class="nav-item" onclick="showPage('admin-invoices')"><span class="nav-icon">🧾</span> Invoices <span class="nav-badge red">2</span></button>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="avatar" id="user-avatar">AK</div>
+      <div>
+        <div class="user-name" id="user-name-display">Ahmed Khan</div>
+        <div class="user-role" id="user-role-display">Office 7 · 7-person</div>
+      </div>
+    </div>
+    <button onclick="doLogout()" style="margin-top:12px;width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:rgba(255,255,255,.5);font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;transition:all .18s;" onmouseover="this.style.background='rgba(255,255,255,.1)';this.style.color='white'" onmouseout="this.style.background='rgba(255,255,255,.05)';this.style.color='rgba(255,255,255,.5)'">
+      Sign Out
+    </button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main" id="app-main" style="display:none;">
+  <!-- Emergency/Announcement Banner -->
+  <div class="announcement-bar emergency" id="ann-bar">
+    <span class="ann-icon">🚨</span>
+    <span class="ann-text"><strong>Emergency:</strong> Water supply will be shut off today 12–2 PM for maintenance. Please plan accordingly.</span>
+    <span class="ann-close" onclick="this.parentElement.style.display='none'">×</span>
+  </div>
+
+  <div class="topbar" style="gap:12px;">
+    <div style="display:flex;align-items:center;gap:10px;"><div class="page-title" id="page-title">My Dashboard</div></div>
+    <div class="topbar-right">
+      <div class="hours-chip" onclick="showPage('hours')" id="hours-chip-display">
+        <span>⏰</span> <span id="hours-chip-text">9:00 AM – 9:00 PM</span>
+      </div>
+      <div class="topbar-date" id="top-date"></div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ═══════════════ MEMBER: DASHBOARD ═══════════════ -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-num">2</div><div class="stat-label">Upcoming Bookings</div><div class="stat-sub">Next: Huddle A · Today 3pm</div></div>
+        <div class="stat-card green"><div class="stat-num">1</div><div class="stat-label">Open Issues</div><div class="stat-sub">AC in Office 7 · In progress</div></div>
+        <div class="stat-card amber"><div class="stat-num">2</div><div class="stat-label">Visitors Today</div><div class="stat-sub">Sara 2pm · Bilal 4pm</div></div>
+        <div class="stat-card red"><div class="stat-num">1</div><div class="stat-label">Emergency Alert</div><div class="stat-sub">Water off 12–2 PM today</div></div>
+        <div class="stat-card" style="border-top-color:var(--terracotta);"><div class="stat-num" style="color:var(--terracotta);">1</div><div class="stat-label">Invoice Due</div><div class="stat-sub">May rent · PKR 45,000</div></div>
+      </div>
+
+      <!-- Working hours summary -->
+      <div class="hours-display" style="margin-bottom:18px;cursor:pointer;" onclick="showPage('hours')">
+        <div>
+          <div style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sage);margin-bottom:4px;">Your Working Hours This Week</div>
+          <div style="display:flex;align-items:baseline;gap:8px;">
+            <span class="hours-time">9:00 AM – 9:00 PM</span>
+            <span style="font-size:13px;color:var(--forest);">Mon – Sat</span>
+          </div>
+          <div style="font-size:12px;color:var(--mid);margin-top:4px;">8h used of 12h daily allowance · Click to manage</div>
+        </div>
+        <div style="margin-left:auto;text-align:right;">
+          <div style="font-size:28px;font-weight:300;color:var(--forest);font-family:'DM Serif Display',serif;">8<span style="font-size:14px;color:var(--sage)">h</span></div>
+          <div style="font-size:11px;color:var(--mid);">today</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Room Availability — Now</div>
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-radius:10px;background:var(--sage-pale);border:1px solid var(--sage);">
+              <div><div style="font-weight:500;font-size:14px;">Huddle Room A</div><div style="font-size:11px;color:var(--mid);margin-top:2px;">4 persons · Ground floor</div></div>
+              <div style="text-align:right"><div style="font-size:12px;color:var(--forest);font-weight:600;">Available</div><button class="btn btn-forest" style="padding:5px 12px;font-size:11px;margin-top:5px;" onclick="openBookModal('Huddle Room A')">Book</button></div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-radius:10px;background:var(--terracotta-pale);border:1px solid var(--terracotta-light);">
+              <div><div style="font-weight:500;font-size:14px;">Huddle Room B</div><div style="font-size:11px;color:var(--mid);margin-top:2px;">4 persons · First floor</div></div>
+              <div style="text-align:right"><div style="font-size:12px;color:var(--terracotta);font-weight:600;">Booked till 2pm</div><button class="btn btn-secondary" style="padding:5px 12px;font-size:11px;margin-top:5px;" disabled>Unavailable</button></div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-radius:10px;background:var(--sage-pale);border:1px solid var(--sage);">
+              <div><div style="font-weight:500;font-size:14px;">Meeting Room 1</div><div style="font-size:11px;color:var(--mid);margin-top:2px;">10 persons · Ground floor</div></div>
+              <div style="text-align:right"><div style="font-size:12px;color:var(--forest);font-weight:600;">Available</div><button class="btn btn-forest" style="padding:5px 12px;font-size:11px;margin-top:5px;" onclick="openBookModal('Meeting Room 1')">Book</button></div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-radius:10px;background:var(--sage-pale);border:1px solid var(--sage);">
+              <div><div style="font-weight:500;font-size:14px;">Meeting Room 2</div><div style="font-size:11px;color:var(--mid);margin-top:2px;">10 persons · First floor</div></div>
+              <div style="text-align:right"><div style="font-size:12px;color:var(--forest);font-weight:600;">Available</div><button class="btn btn-forest" style="padding:5px 12px;font-size:11px;margin-top:5px;" onclick="openBookModal('Meeting Room 2')">Book</button></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <!-- Latest Announcement -->
+          <div class="card" style="border-left:4px solid var(--red);">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+              <span style="font-size:16px;">🚨</span>
+              <div class="card-title" style="margin-bottom:0;color:var(--red);">Emergency Alert</div>
+              <span class="tag tag-emerg" style="margin-left:auto;">Today</span>
+            </div>
+            <div style="font-size:13px;color:var(--charcoal);">Water supply shut off today <strong>12:00 – 2:00 PM</strong> for maintenance works.</div>
+            <div style="font-size:11px;color:var(--light);margin-top:8px;">Posted by admin · 8:30 AM</div>
+            <button class="btn btn-secondary" style="margin-top:10px;font-size:12px;padding:6px 14px;" onclick="showPage('announcements')">View All Announcements</button>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Feedback Due</div>
+            <div style="font-size:13px;color:var(--mid);margin-bottom:14px;">April is wrapping up. Share your monthly experience with The Cubicle team — it takes 2 minutes!</div>
+            <button class="btn btn-primary" style="width:100%;" onclick="showPage('feedback')">Complete April Feedback →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ MEMBER: BOOK A ROOM ═══════════════ -->
+    <div class="page" id="page-bookings">
+      <div class="room-tabs">
+        <button class="room-tab active" onclick="switchRoom(this,'huddle-a')">Huddle Room A</button>
+        <button class="room-tab" onclick="switchRoom(this,'huddle-b')">Huddle Room B</button>
+        <button class="room-tab" onclick="switchRoom(this,'meeting-1')">Meeting Room 1</button>
+        <button class="room-tab" onclick="switchRoom(this,'meeting-2')">Meeting Room 2</button>
+      </div>
+      <div class="card" style="margin-bottom:18px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div class="card-title" style="margin-bottom:0;" id="room-label">Huddle Room A · 4 persons · Ground floor</div>
+          <button class="btn btn-primary" onclick="openBookModal('')">+ New Booking</button>
+        </div>
+        <div class="time-grid" id="booking-grid">
+          <div></div>
+          <div class="tg-header">Mon 21</div><div class="tg-header">Tue 22</div>
+          <div class="tg-header">Wed 23</div><div class="tg-header">Thu 24</div><div class="tg-header">Fri 25</div>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--sage-pale);border:1px dashed var(--sage);"></div>Available</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--terracotta-pale);border:1px solid var(--terracotta-light);"></div>Booked</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--forest);"></div>My booking</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--cream);border:1px solid var(--border);"></div>Unavailable</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ MEMBER: MY BOOKINGS ═══════════════ -->
+    <div class="page" id="page-my-bookings">
+      <div class="card">
+        <div class="section-header">
+          <div class="card-title" style="margin-bottom:0">My Bookings</div>
+          <button class="btn btn-primary" onclick="showPage('bookings')">+ New Booking</button>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Room</th><th>Date</th><th>Time</th><th>Purpose</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><strong>Huddle Room A</strong></td><td>Today</td><td>3:00 – 4:00 PM</td><td>Team standup</td><td><span class="tag tag-new">Confirmed</span></td><td><button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;" onclick="showToast('Booking cancelled')">Cancel</button></td></tr>
+            <tr><td><strong>Meeting Room 1</strong></td><td>Mon 28</td><td>10:00 – 12:00 PM</td><td>Client presentation</td><td><span class="tag tag-new">Confirmed</span></td><td><button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;" onclick="showToast('Booking cancelled')">Cancel</button></td></tr>
+            <tr><td><strong>Huddle Room B</strong></td><td>Apr 18</td><td>2:00 – 3:00 PM</td><td>Interview</td><td><span class="tag tag-done">Completed</span></td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══════════════ MEMBER: WORKING HOURS ═══════════════ -->
+    <div class="page" id="page-hours">
+      <div class="two-col">
+        <div>
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-title">Set Your Working Hours</div>
+            <div style="font-size:13px;color:var(--mid);margin-bottom:16px;line-height:1.6;">Define when you'll be in the space. You have a <strong>12-hour daily fair usage window</strong>. Your hours help the team manage access, AC zones, and cleaning schedules.</div>
+
+            <div class="form-group">
+              <div class="form-label">Active Days</div>
+              <div class="day-pills">
+                <div class="day-pill active" onclick="toggleDay(this)">Mon</div>
+                <div class="day-pill active" onclick="toggleDay(this)">Tue</div>
+                <div class="day-pill active" onclick="toggleDay(this)">Wed</div>
+                <div class="day-pill active" onclick="toggleDay(this)">Thu</div>
+                <div class="day-pill active" onclick="toggleDay(this)">Fri</div>
+                <div class="day-pill active" onclick="toggleDay(this)">Sat</div>
+                <div class="day-pill" onclick="toggleDay(this)">Sun</div>
+              </div>
+            </div>
+
+            <div class="two-inputs">
+              <div class="form-group">
+                <label class="form-label">Arrival Time</label>
+                <select class="form-select" id="arrive-time" onchange="updateHoursChip()">
+                  <option>7:00 AM</option><option>7:30 AM</option>
+                  <option>8:00 AM</option><option>8:30 AM</option>
+                  <option selected>9:00 AM</option><option>9:30 AM</option>
+                  <option>10:00 AM</option><option>10:30 AM</option>
+                  <option>11:00 AM</option><option>12:00 PM</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Departure Time</label>
+                <select class="form-select" id="depart-time" onchange="updateHoursChip()">
+                  <option>3:00 PM</option><option>4:00 PM</option>
+                  <option>5:00 PM</option><option>6:00 PM</option>
+                  <option>7:00 PM</option><option>8:00 PM</option>
+                  <option selected>9:00 PM</option><option>10:00 PM</option>
+                  <option>11:00 PM</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Live 12h validator -->
+            <div id="hours-validator" style="padding:12px 14px;border-radius:10px;background:var(--sage-pale);border:1px solid var(--sage);margin-bottom:16px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="font-size:13px;font-weight:500;color:var(--forest);">Window: <span id="val-duration">12 hours</span></span>
+                <span id="val-ok" style="font-size:12px;font-weight:600;color:var(--forest);">✓ Within fair usage</span>
+              </div>
+              <div class="progress-bar"><div class="progress-fill pf-green" id="val-bar" style="width:100%"></div></div>
+              <div style="font-size:11px;color:var(--mid);margin-top:6px;">12h maximum daily window</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Notes for the team (optional)</label>
+              <input class="form-input" placeholder="e.g. I may arrive 30 min late on Wednesdays">
+            </div>
+            <button class="btn btn-primary" onclick="saveHours()">Save Working Hours</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-title">This Month's Usage</div>
+            <div style="font-family:'DM Serif Display',serif;font-size:38px;color:var(--forest);margin-bottom:4px;">8.2 <span style="font-size:18px;color:var(--sage);">avg hrs/day</span></div>
+            <div style="font-size:13px;color:var(--mid);margin-bottom:18px;">of 12h fair usage allowance</div>
+
+            <div class="usage-bar-wrap">
+              <div class="usage-label"><span style="font-size:12px;">This week</span><span style="font-size:12px;font-weight:600;color:var(--forest);">8.2h avg</span></div>
+              <div class="progress-bar"><div class="progress-fill pf-green" style="width:68%"></div></div>
+            </div>
+            <hr class="div">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;">
+              <div style="padding:10px;border-radius:8px;background:var(--cream);">
+                <div style="color:var(--mid);">Earliest arrival</div>
+                <div style="font-weight:600;font-size:14px;margin-top:2px;">8:45 AM</div>
+              </div>
+              <div style="padding:10px;border-radius:8px;background:var(--cream);">
+                <div style="color:var(--mid);">Latest departure</div>
+                <div style="font-weight:600;font-size:14px;margin-top:2px;">9:12 PM</div>
+              </div>
+              <div style="padding:10px;border-radius:8px;background:var(--cream);">
+                <div style="color:var(--mid);">Days in this month</div>
+                <div style="font-weight:600;font-size:14px;margin-top:2px;">18 days</div>
+              </div>
+              <div style="padding:10px;border-radius:8px;background:var(--cream);">
+                <div style="color:var(--mid);">Max in one day</div>
+                <div style="font-weight:600;font-size:14px;margin-top:2px;">11.5 hrs</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Daily Breakdown — This Week</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="usage-bar-wrap">
+                <div class="usage-label"><span>Monday</span><span style="font-weight:600;color:var(--forest)">9h</span></div>
+                <div class="progress-bar"><div class="progress-fill pf-green" style="width:75%"></div></div>
+              </div>
+              <div class="usage-bar-wrap">
+                <div class="usage-label"><span>Tuesday</span><span style="font-weight:600;color:var(--forest)">8.5h</span></div>
+                <div class="progress-bar"><div class="progress-fill pf-green" style="width:71%"></div></div>
+              </div>
+              <div class="usage-bar-wrap">
+                <div class="usage-label"><span>Wednesday</span><span style="font-weight:600;color:var(--amber)">11.5h</span></div>
+                <div class="progress-bar"><div class="progress-fill pf-amber" style="width:96%"></div></div>
+              </div>
+              <div class="usage-bar-wrap">
+                <div class="usage-label"><span>Thursday</span><span style="font-weight:600;color:var(--forest)">7h</span></div>
+                <div class="progress-bar"><div class="progress-fill pf-green" style="width:58%"></div></div>
+              </div>
+              <div class="usage-bar-wrap">
+                <div class="usage-label"><span>Friday (today)</span><span style="font-weight:600;color:var(--forest)">8h so far</span></div>
+                <div class="progress-bar"><div class="progress-fill pf-green" style="width:67%"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ MEMBER: ANNOUNCEMENTS ═══════════════ -->
+    <div class="page" id="page-announcements">
+      <div style="margin-bottom:18px;">
+        <div class="ann-card emergency">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <span>🚨</span>
+            <div class="ann-card-title">Emergency: Water Supply Interruption</div>
+            <span class="tag tag-emerg" style="margin-left:auto;">Today</span>
+          </div>
+          <div class="ann-card-body">Water supply will be shut off today from <strong>12:00 PM to 2:00 PM</strong> for essential pipe maintenance. Please use the washrooms before 12 PM or after 2 PM. Bottled water will be available at reception. We apologize for the inconvenience.</div>
+          <div class="ann-card-meta">Posted by The Cubicle Admin · Today at 8:30 AM</div>
+        </div>
+      </div>
+
+      <div class="ann-card info" style="margin-bottom:18px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <span>📋</span>
+          <div class="ann-card-title">Reminder: Monthly Feedback Due</div>
+          <span class="tag tag-prog" style="margin-left:auto;">Apr 25</span>
+        </div>
+        <div class="ann-card-body">April is ending! Please take 2 minutes to share your feedback on your experience this month. Your responses help us improve the space and services.</div>
+        <div class="ann-card-meta">Posted by The Cubicle Admin · Apr 25 at 9:00 AM</div>
+        <button class="btn btn-primary" style="margin-top:10px;font-size:12px;padding:7px 16px;" onclick="showPage('feedback')">Fill Feedback →</button>
+      </div>
+
+      <div class="ann-card general" style="margin-bottom:18px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <span>🌿</span>
+          <div class="ann-card-title">New Pantry Snacks Available!</div>
+          <span class="tag tag-done" style="margin-left:auto;">Apr 22</span>
+        </div>
+        <div class="ann-card-body">We've restocked the pantry with fresh coffee beans, herbal teas, and assorted snacks. Enjoy complimentary refreshments during your working hours. Feedback on what you'd like to see next? Drop a note at reception.</div>
+        <div class="ann-card-meta">Posted by The Cubicle Admin · Apr 22 at 10:15 AM</div>
+      </div>
+
+      <div class="ann-card general">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <span>🛗</span>
+          <div class="ann-card-title">Lift Maintenance — Apr 19</div>
+          <span class="tag tag-done" style="margin-left:auto;">Apr 19</span>
+        </div>
+        <div class="ann-card-body">The lift was under maintenance on Apr 19 from 10 AM – 1 PM. It has since been fully restored. Thank you for your patience.</div>
+        <div class="ann-card-meta">Posted by The Cubicle Admin · Apr 19 · <span style="color:var(--forest);font-weight:500;">Resolved</span></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ MEMBER: ISSUES ═══════════════ -->
+    <div class="page" id="page-issues">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Report an Issue</div>
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select class="form-select">
+              <option>Electrical / AC / Lighting</option><option>Plumbing / Water</option>
+              <option>Equipment / Printer</option><option>Internet / Connectivity</option>
+              <option>Cleaning / Hygiene</option><option>Furniture / Fixtures</option>
+              <option>Security / Access</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Location</label>
+            <select class="form-select">
+              <option>Office 7 (My Office)</option><option>Huddle Room A</option>
+              <option>Huddle Room B</option><option>Meeting Room 1</option>
+              <option>Meeting Room 2</option><option>Common Area – Ground Floor</option>
+              <option>Common Area – First Floor</option><option>Washroom</option>
+              <option>Kitchen / Pantry</option><option>Parking</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Describe the Issue</label>
+            <textarea class="form-textarea" placeholder="What's the problem? The more detail, the faster we fix it."></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Priority</label>
+            <select class="form-select">
+              <option>Normal – can wait</option><option>Urgent – affecting my work</option>
+              <option>Critical – safety concern</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="showToast('Issue reported! We\'ll get on it soon.')">Submit Issue</button>
+        </div>
+        <div>
+          <div style="font-family:'DM Serif Display',serif;font-size:17px;margin-bottom:12px;">My Reported Issues</div>
+          <div class="issue-item"><div class="issue-icon prog">⚡</div><div class="issue-body"><div class="issue-title">AC not cooling in Office 7</div><div class="issue-meta">Apr 23 · Electrical · Urgent</div><div style="font-size:12px;color:var(--forest);margin-top:3px;">Technician scheduled tomorrow</div></div><span class="tag tag-prog">In Progress</span></div>
+          <div class="issue-item"><div class="issue-icon done">✅</div><div class="issue-body"><div class="issue-title">Printer on 2nd floor offline</div><div class="issue-meta">Apr 20 · Equipment · Normal</div></div><span class="tag tag-done">Resolved</span></div>
+          <div class="issue-item"><div class="issue-icon done">✅</div><div class="issue-body"><div class="issue-title">WiFi dropping in meeting room</div><div class="issue-meta">Apr 12 · Internet · Urgent</div></div><span class="tag tag-done">Resolved</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ MEMBER: VISITORS ═══════════════ -->
+    <div class="page" id="page-visitors">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Register a Visitor</div>
+          <div class="form-group"><label class="form-label">Visitor Name</label><input class="form-input" placeholder="Full name" id="vis-name"></div>
+          <div class="form-group"><label class="form-label">Visit Date & Time</label><input class="form-input" type="datetime-local"></div>
+          <div class="form-group"><label class="form-label">Purpose of Visit</label>
+            <select class="form-select"><option>Client Meeting</option><option>Job Interview</option><option>Partner / Collaboration</option><option>Personal</option><option>Delivery / Courier</option><option>Other</option></select>
+          </div>
+          <div class="form-group"><label class="form-label">Special Instructions (optional)</label><textarea class="form-textarea" placeholder="e.g. Please escort to my office..."></textarea></div>
+          <button class="btn btn-primary" onclick="submitVisitor()">Register Visitor</button>
+        </div>
+        <div>
+          <div style="font-family:'DM Serif Display',serif;font-size:17px;margin-bottom:12px;">Today's Visitors</div>
+          <div class="visitor-item"><div class="vis-avatar">👤</div><div class="vis-info"><div class="vis-name">Sara Malik</div><div class="vis-meta">Client meeting · Ahmed Khan</div></div><div class="vis-time">2:00 PM<br><span class="tag tag-new" style="font-size:10px;">Expected</span></div></div>
+          <div class="visitor-item"><div class="vis-avatar">👤</div><div class="vis-info"><div class="vis-name">Bilal Ahmed</div><div class="vis-meta">Partner meeting · Ahmed Khan</div></div><div class="vis-time">4:00 PM<br><span class="tag tag-new" style="font-size:10px;">Expected</span></div></div>
+          <div class="visitor-item"><div class="vis-avatar">📦</div><div class="vis-info"><div class="vis-name">TCS Courier</div><div class="vis-meta">Package for Zara Sheikh</div></div><div class="vis-time">11:30 AM<br><span class="tag tag-done" style="font-size:10px;">Arrived</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ MEMBER: SPECIAL REQUESTS ═══════════════ -->
+    <div class="page" id="page-requests">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Submit a Special Request</div>
+          <div class="form-group"><label class="form-label">Request Type</label>
+            <select class="form-select"><option>Extra furniture / chairs</option><option>Whiteboard / projector</option><option>Catering / refreshments</option><option>Extra printing / scanning</option><option>Extended access hours</option><option>Private phone booth</option><option>Parking spot</option><option>Event setup</option><option>Other</option></select>
+          </div>
+          <div class="form-group"><label class="form-label">Date Needed</label><input class="form-input" type="date"></div>
+          <div class="form-group"><label class="form-label">Details</label><textarea class="form-textarea" placeholder="Describe what you need..."></textarea></div>
+          <button class="btn btn-primary" onclick="showToast('Request submitted! Our team will review it.')">Submit Request</button>
+        </div>
+        <div>
+          <div style="font-family:'DM Serif Display',serif;font-size:17px;margin-bottom:12px;">My Requests</div>
+          <div class="req-card"><div class="req-icon">📽️</div><div style="flex:1"><div style="font-weight:500;font-size:14px;">Projector for Meeting Room 1</div><div style="font-size:12px;color:var(--mid);margin-top:3px;">Apr 28 · Client presentation</div><div style="font-size:12px;color:var(--amber);margin-top:4px;font-weight:500;">Pending approval</div></div><span class="tag tag-prog">Pending</span></div>
+          <div class="req-card"><div class="req-icon">🪑</div><div style="flex:1"><div style="font-weight:500;font-size:14px;">2 extra chairs for Office 7</div><div style="font-size:12px;color:var(--mid);margin-top:3px;">Apr 22</div><div style="font-size:12px;color:var(--forest);margin-top:4px;font-weight:500;">Delivered ✓</div></div><span class="tag tag-done">Done</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ MEMBER: MONTHLY FEEDBACK ═══════════════ -->
+    <div class="page" id="page-feedback">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">April 2025 — Monthly Feedback</div>
+            <div style="font-size:13px;color:var(--mid);margin-bottom:20px;line-height:1.6;">Your feedback helps us keep The Cubicle the best place to work in Lahore. This form takes about 2 minutes. Responses are confidential.</div>
+
+            <div class="rating-group">
+              <div class="rating-title">Overall satisfaction with The Cubicle</div>
+              <div class="star-row" data-group="overall">
+                <span class="star lit" onclick="rateStar(this)" data-v="1">⭐</span>
+                <span class="star lit" onclick="rateStar(this)" data-v="2">⭐</span>
+                <span class="star lit" onclick="rateStar(this)" data-v="3">⭐</span>
+                <span class="star lit" onclick="rateStar(this)" data-v="4">⭐</span>
+                <span class="star" onclick="rateStar(this)" data-v="5">⭐</span>
+              </div>
+              <div style="font-size:12px;color:var(--mid);margin-top:4px;">4 / 5 — Very Good</div>
+            </div>
+
+            <div class="rating-group">
+              <div class="rating-title">Cleanliness & maintenance</div>
+              <div class="star-row" data-group="clean">
+                <span class="star lit" onclick="rateStar(this)" data-v="1">⭐</span>
+                <span class="star lit" onclick="rateStar(this)" data-v="2">⭐</span>
+                <span class="star lit" onclick="rateStar(this)" data-v="3">⭐</span>
+                <span class="star lit" onclick="rateStar(this)" data-v="4">⭐</span>
+                <span class="star lit" onclick="rateStar(this)" data-v="5">⭐</span>
+              </div>
+              <div style="font-size:12px;color:var(--mid);margin-top:4px;">5 / 5 — Excellent</div>
+            </div>
+
+            <div class="rating-group">
+              <div class="rating-title">Internet & infrastructure</div>
+              <div class="star-row" data-group="infra">
+                <span class="star lit" onclick="rateStar(this)" data-v="1">⭐</span>
+                <span class="star lit" onclick="rateStar(this)" data-v="2">⭐</span>
+                <span class="star lit" onclick="rateStar(this)" data-v="3">⭐</span>
+                <span class="star" onclick="rateStar(this)" data-v="4">⭐</span>
+                <span class="star" onclick="rateStar(this)" data-v="5">⭐</span>
+              </div>
+              <div style="font-size:12px;color:var(--mid);margin-top:4px;">3 / 5 — Acceptable</div>
+            </div>
+
+            <div class="rating-group">
+              <div class="rating-title">Staff responsiveness & support</div>
+              <div class="star-row" data-group="staff">
+                <span class="star lit" onclick="rateStar(this)" data-v="1">⭐</span>
+                <span class="star lit" onclick="rateStar(this)" data-v="2">⭐</span>
+                <span class="star lit" onclick="rateStar(this)" data-v="3">⭐</span>
+                <span class="star lit" onclick="rateStar(this)" data-v="4">⭐</span>
+                <span class="star lit" onclick="rateStar(this)" data-v="5">⭐</span>
+              </div>
+              <div style="font-size:12px;color:var(--mid);margin-top:4px;">5 / 5 — Excellent</div>
+            </div>
+
+            <div class="rating-group">
+              <div class="rating-title">Meeting & huddle room availability</div>
+              <div class="star-row" data-group="rooms">
+                <span class="star lit" onclick="rateStar(this)" data-v="1">⭐</span>
+                <span class="star lit" onclick="rateStar(this)" data-v="2">⭐</span>
+                <span class="star lit" onclick="rateStar(this)" data-v="3">⭐</span>
+                <span class="star" onclick="rateStar(this)" data-v="4">⭐</span>
+                <span class="star" onclick="rateStar(this)" data-v="5">⭐</span>
+              </div>
+              <div style="font-size:12px;color:var(--mid);margin-top:4px;">3 / 5 — Acceptable</div>
+            </div>
+
+            <hr class="div">
+
+            <div class="form-group">
+              <label class="form-label">What did we do well this month?</label>
+              <textarea class="form-textarea" placeholder="Tell us what you loved...">The staff is very responsive and the space is always clean.</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">What could we improve?</label>
+              <textarea class="form-textarea" placeholder="Honest feedback helps us get better...">Internet speed could be more consistent, especially in the afternoon. Also room availability gets tight during lunch.</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Would you recommend The Cubicle to others?</label>
+              <select class="form-select">
+                <option>Definitely yes!</option><option>Yes, probably</option>
+                <option>Unsure</option><option>Probably not</option><option>No</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Anything else to share?</label>
+              <textarea class="form-textarea" placeholder="Any other thoughts, suggestions, or shoutouts..."></textarea>
+            </div>
+
+            <button class="btn btn-primary" style="width:100%;padding:12px;" onclick="submitFeedback()">Submit April Feedback</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-title">My Feedback History</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:10px;background:var(--cream);">
+                <div><div style="font-size:13px;font-weight:500;">March 2025</div><div style="font-size:11px;color:var(--mid);margin-top:2px;">Submitted Mar 29</div></div>
+                <div style="text-align:right"><div style="font-size:16px;">⭐⭐⭐⭐</div><div style="font-size:11px;color:var(--mid);">4.2 avg</div></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:10px;background:var(--cream);">
+                <div><div style="font-size:13px;font-weight:500;">February 2025</div><div style="font-size:11px;color:var(--mid);margin-top:2px;">Submitted Feb 27</div></div>
+                <div style="text-align:right"><div style="font-size:16px;">⭐⭐⭐⭐⭐</div><div style="font-size:11px;color:var(--mid);">4.8 avg</div></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:10px;background:var(--cream);">
+                <div><div style="font-size:13px;font-weight:500;">January 2025</div><div style="font-size:11px;color:var(--mid);margin-top:2px;">Submitted Jan 30</div></div>
+                <div style="text-align:right"><div style="font-size:16px;">⭐⭐⭐⭐</div><div style="font-size:11px;color:var(--mid);">4.0 avg</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="background:var(--forest);border-color:var(--forest);">
+            <div style="font-family:'DM Serif Display',serif;font-size:17px;color:var(--cream);margin-bottom:8px;">Thank you for your voice 💬</div>
+            <div style="font-size:13px;color:var(--sage);line-height:1.6;">Every response you submit directly shapes the improvements we make. Your March feedback helped us add more pantry options and speed up issue response times.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ═══════════════ ADMIN: DASHBOARD ═══════════════ -->
+    <div class="page" id="page-admin-dash">
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-num">142</div><div class="stat-label">Total Members</div><div class="stat-sub">of 155–160 capacity</div></div>
+        <div class="stat-card green"><div class="stat-num">8</div><div class="stat-label">Bookings Today</div><div class="stat-sub">6 confirmed · 2 pending</div></div>
+        <div class="stat-card amber"><div class="stat-num">3</div><div class="stat-label">Open Issues</div><div class="stat-sub">1 urgent · 2 normal</div></div>
+        <div class="stat-card red"><div class="stat-num">1</div><div class="stat-label">Live Emergency</div><div class="stat-sub">Water off 12–2 PM</div></div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Room Utilization — This Week</div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>Huddle Room A</span><span style="font-weight:600;color:var(--forest)">78%</span></div><div class="progress-bar"><div class="progress-fill pf-green" style="width:78%"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>Huddle Room B</span><span style="font-weight:600;color:var(--red)">92%</span></div><div class="progress-bar"><div class="progress-fill pf-red" style="width:92%"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>Meeting Room 1</span><span style="font-weight:600;color:var(--amber)">55%</span></div><div class="progress-bar"><div class="progress-fill pf-amber" style="width:55%"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>Meeting Room 2</span><span style="font-weight:600;color:var(--forest)">40%</span></div><div class="progress-bar"><div class="progress-fill pf-green" style="width:40%"></div></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Feedback Snapshot — April</div>
+          <div style="font-family:'DM Serif Display',serif;font-size:38px;color:var(--forest);margin-bottom:2px;">4.1 <span style="font-size:18px;color:var(--sage);">/ 5</span></div>
+          <div style="font-size:13px;color:var(--mid);margin-bottom:16px;">Average across 38 responses</div>
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
+            <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>Cleanliness</span><span style="font-weight:600">4.7</span></div><div class="progress-bar"><div class="progress-fill pf-green" style="width:94%"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>Staff support</span><span style="font-weight:600">4.6</span></div><div class="progress-bar"><div class="progress-fill pf-green" style="width:92%"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>Room availability</span><span style="font-weight:600">3.5</span></div><div class="progress-bar"><div class="progress-fill pf-amber" style="width:70%"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>Internet</span><span style="font-weight:600">3.2</span></div><div class="progress-bar"><div class="progress-fill pf-amber" style="width:64%"></div></div></div>
+          </div>
+          <button class="btn btn-secondary" style="margin-top:14px;font-size:12px;padding:7px 14px;" onclick="showPage('admin-feedback')">View Full Report →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ ADMIN: ANNOUNCEMENTS ═══════════════ -->
+    <div class="page" id="page-admin-announce">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Post an Announcement</div>
+          <div class="form-group">
+            <label class="form-label">Type</label>
+            <select class="form-select" id="ann-type" onchange="updateAnnPreview()">
+              <option value="general">General Update</option>
+              <option value="info">Important Notice</option>
+              <option value="emergency">🚨 Emergency</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Title</label>
+            <input class="form-input" id="ann-title-input" placeholder="Short, clear headline..." oninput="updateAnnPreview()">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Message</label>
+            <textarea class="form-textarea" id="ann-body-input" placeholder="Full announcement details..." oninput="updateAnnPreview()" style="min-height:100px;"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Show banner at top of portal?</label>
+            <select class="form-select">
+              <option>Yes — show banner to all members</option>
+              <option>No — feed only</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Send push notification to members?</label>
+            <select class="form-select">
+              <option>Yes</option><option>No</option>
+            </select>
+          </div>
+
+          <!-- Live preview -->
+          <div style="margin-bottom:16px;">
+            <div class="form-label" style="margin-bottom:8px;">Preview</div>
+            <div class="ann-card general" id="ann-preview">
+              <div class="ann-card-title" id="preview-title">Your announcement title</div>
+              <div class="ann-card-body" id="preview-body">Your message will appear here...</div>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" style="width:100%;padding:11px;" onclick="postAnnouncement()">Post to All Members</button>
+        </div>
+
+        <div>
+          <div style="font-family:'DM Serif Display',serif;font-size:17px;margin-bottom:14px;">Posted Announcements</div>
+          <div class="ann-card emergency" style="margin-bottom:10px;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;">
+              <div>
+                <div class="ann-card-title">Emergency: Water Supply Interruption</div>
+                <div class="ann-card-body" style="margin-top:4px;">Water shut off today 12–2 PM for maintenance.</div>
+                <div class="ann-card-meta">Today · 8:30 AM · <span style="color:var(--red);">Live banner active</span></div>
+              </div>
+              <button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;flex-shrink:0;margin-left:10px;" onclick="showToast('Announcement unpinned')">Unpin</button>
+            </div>
+          </div>
+          <div class="ann-card info" style="margin-bottom:10px;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;">
+              <div>
+                <div class="ann-card-title">Reminder: Monthly Feedback Due</div>
+                <div class="ann-card-body" style="margin-top:4px;">April feedback form is now open.</div>
+                <div class="ann-card-meta">Apr 25 · 9:00 AM</div>
+              </div>
+              <button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;flex-shrink:0;margin-left:10px;" onclick="showToast('Announcement deleted')">Delete</button>
+            </div>
+          </div>
+          <div class="ann-card general">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;">
+              <div>
+                <div class="ann-card-title">New Pantry Snacks Available</div>
+                <div class="ann-card-body" style="margin-top:4px;">Fresh coffee, teas, and snacks restocked.</div>
+                <div class="ann-card-meta">Apr 22 · 10:15 AM</div>
+              </div>
+              <button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;flex-shrink:0;margin-left:10px;" onclick="showToast('Announcement deleted')">Delete</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ ADMIN: ALL BOOKINGS ═══════════════ -->
+    <div class="page" id="page-admin-bookings">
+      <div class="card">
+        <div class="section-header">
+          <div class="card-title" style="margin-bottom:0">All Room Bookings</div>
+          <div style="display:flex;gap:8px;">
+            <select class="form-select" style="width:155px;padding:7px 11px;font-size:12px;"><option>All Rooms</option><option>Huddle Room A</option><option>Huddle Room B</option><option>Meeting Room 1</option><option>Meeting Room 2</option></select>
+            <select class="form-select" style="width:125px;padding:7px 11px;font-size:12px;"><option>Today</option><option>This Week</option><option>This Month</option></select>
+          </div>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Member</th><th>Room</th><th>Date</th><th>Time</th><th>Purpose</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Ahmed Khan</strong><br><span style="font-size:11px;color:var(--mid)">Office 7</span></td><td>Huddle Room A</td><td>Today</td><td>3–4 PM</td><td>Team standup</td><td><span class="tag tag-new">Confirmed</span></td><td><button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;" onclick="showToast('Booking cancelled')">Cancel</button></td></tr>
+            <tr><td><strong>Zara Sheikh</strong><br><span style="font-size:11px;color:var(--mid)">12-person</span></td><td>Meeting Room 1</td><td>Today</td><td>11–1 PM</td><td>Board meeting</td><td><span class="tag tag-new">Confirmed</span></td><td><button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;" onclick="showToast('Booking cancelled')">Cancel</button></td></tr>
+            <tr><td><strong>Fatima Rizvi</strong><br><span style="font-size:11px;color:var(--mid)">4-person</span></td><td>Meeting Room 2</td><td>Mon 28</td><td>10–12 PM</td><td>Client pitch</td><td><span class="tag tag-prog">Pending</span></td><td><button class="btn btn-forest" style="padding:4px 10px;font-size:11px;margin-right:4px;" onclick="showToast('Approved ✓')">Approve</button><button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;" onclick="showToast('Declined')">Decline</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══════════════ ADMIN: OCCUPANCY ═══════════════ -->
+    <div class="page" id="page-admin-occupancy">
+      <div class="stats-row" style="margin-bottom:18px;">
+        <div class="stat-card"><div class="stat-num">19/20</div><div class="stat-label">Offices Occupied</div></div>
+        <div class="stat-card green"><div class="stat-num">14/21</div><div class="stat-label">Shared Desks</div></div>
+        <div class="stat-card amber"><div class="stat-num">1</div><div class="stat-label">Vacant Office</div><div class="stat-sub">12-person unit</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Office Units — Live Occupancy</div>
+        <div class="office-grid">
+          <div class="office-card occupied"><div class="office-num">01</div><div class="office-cap">2-person</div><div class="office-status">Occupied</div></div>
+          <div class="office-card occupied"><div class="office-num">02</div><div class="office-cap">2-person</div><div class="office-status">Occupied</div></div>
+          <div class="office-card occupied"><div class="office-num">03</div><div class="office-cap">2-person</div><div class="office-status">Occupied</div></div>
+          <div class="office-card occupied"><div class="office-num">04</div><div class="office-cap">3-person</div><div class="office-status">Occupied</div></div>
+          <div class="office-card occupied"><div class="office-num">05</div><div class="office-cap">3-person</div><div class="office-status">Occupied</div></div>
+          <div class="office-card occupied"><div class="office-num">06</div><div class="office-cap">3-person</div><div class="office-status">Occupied</div></div>
+          <div class="office-card occupied"><div class="office-num">07</div><div class="office-cap">4-person</div><div class="office-status">Occupied</div></div>
+          <div class="office-card occupied"><div class="office-num">08</div><div class="office-cap">4-person</div><div class="office-status">Occupied</div></div>
+          <div class="office-card occupied"><div class="office-num">09</div><div class="office-cap">4-person</div><div class="office-status">Occupied</div></div>
+          <div class="office-card occupied"><div class="office-num">10</div><div class="office-cap">7-person</div><div class="office-status">Occupied</div></div>
+          <div class="office-card occupied"><div class="office-num">11</div><div class="office-cap">7-person</div><div class="office-status">Occupied</div></div>
+          <div class="office-card vacant"><div class="office-num">12</div><div class="office-cap">7-person</div><div class="office-status">Vacant</div></div>
+          <div class="office-card occupied"><div class="office-num">13</div><div class="office-cap">8-person</div><div class="office-status">Occupied</div></div>
+          <div class="office-card occupied"><div class="office-num">14</div><div class="office-cap">8-person</div><div class="office-status">Occupied</div></div>
+          <div class="office-card occupied"><div class="office-num">15</div><div class="office-cap">9-person</div><div class="office-status">Occupied</div></div>
+          <div class="office-card occupied"><div class="office-num">16</div><div class="office-cap">10-person</div><div class="office-status">Occupied</div></div>
+          <div class="office-card occupied"><div class="office-num">17</div><div class="office-cap">12-person</div><div class="office-status">Occupied</div></div>
+          <div class="office-card vacant"><div class="office-num">18</div><div class="office-cap">12-person</div><div class="office-status">Vacant</div></div>
+          <div class="office-card occupied"><div class="office-num">19</div><div class="office-cap">25-person</div><div class="office-status">Occupied</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ ADMIN: ISSUES ═══════════════ -->
+    <div class="page" id="page-admin-issues">
+      <div class="card">
+        <div class="section-header">
+          <div class="card-title" style="margin-bottom:0">All Issues</div>
+          <select class="form-select" style="width:140px;padding:7px 11px;font-size:12px;"><option>All Status</option><option>Open</option><option>In Progress</option><option>Resolved</option></select>
+        </div>
+        <div class="issue-item"><div class="issue-icon open">🌡️</div><div class="issue-body"><div class="issue-title">AC not cooling — Office 7</div><div class="issue-meta">Ahmed Khan · Apr 23 · <strong style="color:var(--terracotta)">Urgent</strong></div></div><div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end;"><span class="tag tag-open">Open</span><button class="btn btn-forest" style="padding:4px 10px;font-size:11px;" onclick="showToast('Marked In Progress')">In Progress</button></div></div>
+        <div class="issue-item"><div class="issue-icon prog">💡</div><div class="issue-body"><div class="issue-title">Flickering light — Meeting Room 2</div><div class="issue-meta">Omar Farooq · Apr 22 · Normal</div></div><div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end;"><span class="tag tag-prog">In Progress</span><button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;" onclick="showToast('Resolved ✓')">Resolve</button></div></div>
+        <div class="issue-item"><div class="issue-icon open">🚿</div><div class="issue-body"><div class="issue-title">Tap leaking — Ground floor washroom</div><div class="issue-meta">Zara Sheikh · Apr 24 · Normal</div></div><div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end;"><span class="tag tag-open">Open</span><button class="btn btn-forest" style="padding:4px 10px;font-size:11px;" onclick="showToast('Marked In Progress')">In Progress</button></div></div>
+        <div class="issue-item"><div class="issue-icon done">🖨️</div><div class="issue-body"><div class="issue-title">Printer offline — 2nd floor</div><div class="issue-meta">Ahmed Khan · Apr 20 · Normal</div></div><span class="tag tag-done">Resolved</span></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ ADMIN: VISITORS ═══════════════ -->
+    <div class="page" id="page-admin-visitors">
+      <div class="card">
+        <div class="section-header">
+          <div class="card-title" style="margin-bottom:0">Visitor Log — Today</div>
+          <input class="form-input" style="width:210px;" placeholder="Search visitor...">
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Visitor</th><th>Visiting</th><th>Purpose</th><th>Time</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Sara Malik</strong></td><td>Ahmed Khan · Office 7</td><td>Client meeting</td><td>2:00 PM</td><td><span class="tag tag-new">Expected</span></td><td><button class="btn btn-forest" style="padding:4px 10px;font-size:11px;" onclick="showToast('Sara checked in ✓')">Check In</button></td></tr>
+            <tr><td><strong>Bilal Ahmed</strong></td><td>Ahmed Khan · Office 7</td><td>Partner meeting</td><td>4:00 PM</td><td><span class="tag tag-new">Expected</span></td><td><button class="btn btn-forest" style="padding:4px 10px;font-size:11px;" onclick="showToast('Bilal checked in ✓')">Check In</button></td></tr>
+            <tr><td><strong>TCS Courier</strong></td><td>Zara Sheikh</td><td>Package delivery</td><td>11:30 AM</td><td><span class="tag tag-done">Arrived</span></td><td>–</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══════════════ ADMIN: SPECIAL REQUESTS ═══════════════ -->
+    <div class="page" id="page-admin-requests">
+      <div class="card">
+        <div class="card-title">Special Requests</div>
+        <div class="req-card"><div class="req-icon">📽️</div><div style="flex:1"><div style="font-weight:500;font-size:14px;">Projector — Meeting Room 1</div><div style="font-size:12px;color:var(--mid);margin-top:3px;">Ahmed Khan · Apr 28</div></div><div style="display:flex;gap:8px;align-items:center;"><span class="tag tag-prog">Pending</span><button class="btn btn-forest" style="padding:5px 12px;font-size:12px;" onclick="showToast('Approved ✓')">Approve</button><button class="btn btn-secondary" style="padding:5px 12px;font-size:12px;" onclick="showToast('Declined')">Decline</button></div></div>
+        <div class="req-card"><div class="req-icon">🕐</div><div style="flex:1"><div style="font-weight:500;font-size:14px;">Extended access till 11 PM</div><div style="font-size:12px;color:var(--mid);margin-top:3px;">Fatima Rizvi · Apr 27</div></div><div style="display:flex;gap:8px;align-items:center;"><span class="tag tag-prog">Pending</span><button class="btn btn-forest" style="padding:5px 12px;font-size:12px;" onclick="showToast('Approved ✓')">Approve</button><button class="btn btn-secondary" style="padding:5px 12px;font-size:12px;" onclick="showToast('Declined')">Decline</button></div></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ ADMIN: FEEDBACK REPORTS ═══════════════ -->
+    <div class="page" id="page-admin-feedback">
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-num" id="adm-fb-count">38</div><div class="stat-label">Responses — April</div><div class="stat-sub">of 142 members</div></div>
+        <div class="stat-card green"><div class="stat-num">4.1</div><div class="stat-label">Avg Overall Score</div><div class="stat-sub">↑ 0.3 from March</div></div>
+        <div class="stat-card red"><div class="stat-num" id="adm-fb-pending">4</div><div class="stat-label">Pending / Restricted</div><div class="stat-sub">Access locked until submitted</div></div>
+        <div class="stat-card sage"><div class="stat-num">89%</div><div class="stat-label">Would Recommend</div></div>
+      </div>
+
+      <!-- Pending submissions — who hasn't submitted yet -->
+      <div class="card" style="margin-bottom:18px;border-left:4px solid var(--red);">
+        <div class="section-header">
+          <div class="card-title" style="margin-bottom:0;color:var(--red);">🔒 Access Restricted — Awaiting Feedback</div>
+          <button class="btn btn-secondary" style="font-size:12px;padding:7px 14px;" onclick="sendBulkReminder()">Send All Reminders</button>
+        </div>
+        <table class="data-table" id="pending-feedback-table">
+          <thead><tr><th>Member</th><th>Office</th><th>Last Submitted</th><th>Days Overdue</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="pending-feedback-body">
+            <tr id="pfb-fatima">
+              <td><strong>Fatima Rizvi</strong></td><td>4-person office</td><td>March 2025</td>
+              <td><span style="color:var(--red);font-weight:600;">25 days</span></td>
+              <td><span class="tag tag-open">🔒 Restricted</span></td>
+              <td style="display:flex;gap:6px;padding-top:11px;">
+                <button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;" onclick="sendReminder('Fatima Rizvi')">Remind</button>
+                <button class="btn btn-forest" style="padding:4px 10px;font-size:11px;" onclick="adminUnlock('pfb-fatima','Fatima Rizvi')">Unlock</button>
+              </td>
+            </tr>
+            <tr id="pfb-kamran">
+              <td><strong>Kamran Siddiqui</strong></td><td>2-person office</td><td>February 2025</td>
+              <td><span style="color:var(--red);font-weight:600;">25 days</span></td>
+              <td><span class="tag tag-open">🔒 Restricted</span></td>
+              <td style="display:flex;gap:6px;padding-top:11px;">
+                <button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;" onclick="sendReminder('Kamran Siddiqui')">Remind</button>
+                <button class="btn btn-forest" style="padding:4px 10px;font-size:11px;" onclick="adminUnlock('pfb-kamran','Kamran Siddiqui')">Unlock</button>
+              </td>
+            </tr>
+            <tr id="pfb-ali">
+              <td><strong>Ali Hassan</strong></td><td>Shared desk</td><td>March 2025</td>
+              <td><span style="color:var(--amber);font-weight:600;">5 days</span></td>
+              <td><span class="tag tag-prog">⚠ Grace period</span></td>
+              <td style="display:flex;gap:6px;padding-top:11px;">
+                <button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;" onclick="sendReminder('Ali Hassan')">Remind</button>
+                <button class="btn btn-forest" style="padding:4px 10px;font-size:11px;" onclick="adminUnlock('pfb-ali','Ali Hassan')">Unlock</button>
+              </td>
+            </tr>
+            <tr id="pfb-sara">
+              <td><strong>Sara Malik</strong></td><td>3-person office</td><td>March 2025</td>
+              <td><span style="color:var(--amber);font-weight:600;">3 days</span></td>
+              <td><span class="tag tag-prog">⚠ Grace period</span></td>
+              <td style="display:flex;gap:6px;padding-top:11px;">
+                <button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;" onclick="sendReminder('Sara Malik')">Remind</button>
+                <button class="btn btn-forest" style="padding:4px 10px;font-size:11px;" onclick="adminUnlock('pfb-sara','Sara Malik')">Unlock</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="font-size:12px;color:var(--mid);margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+          💡 <strong>Auto-unlock:</strong> Portal access restores automatically the moment a member submits their feedback. Admin can also manually unlock any member above.
+        </div>
+      </div>
+
+      <!-- Submitted responses -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Category Scores — April</div>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>Cleanliness & maintenance</span><span style="font-weight:600;color:var(--forest)">4.7 / 5</span></div><div class="progress-bar"><div class="progress-fill pf-green" style="width:94%"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>Staff responsiveness</span><span style="font-weight:600;color:var(--forest)">4.6 / 5</span></div><div class="progress-bar"><div class="progress-fill pf-green" style="width:92%"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>Overall satisfaction</span><span style="font-weight:600;color:var(--forest)">4.1 / 5</span></div><div class="progress-bar"><div class="progress-fill pf-green" style="width:82%"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>Room availability</span><span style="font-weight:600;color:var(--amber)">3.5 / 5</span></div><div class="progress-bar"><div class="progress-fill pf-amber" style="width:70%"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>Internet & infrastructure</span><span style="font-weight:600;color:var(--red)">3.2 / 5</span></div><div class="progress-bar"><div class="progress-fill pf-red" style="width:64%"></div></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Recent Submissions</div>
+          <div class="feedback-prev" id="fb-latest-ahmed" style="display:none;">
+            <div class="feedback-meta"><span class="feedback-member">Ahmed Khan <span class="tag tag-new" style="font-size:10px;margin-left:6px;">Just submitted ✓</span></span><span class="feedback-score">⭐⭐⭐⭐</span></div>
+            <div class="feedback-text">"Staff is very responsive. Internet could be more consistent in the afternoons."</div>
+          </div>
+          <div class="feedback-prev"><div class="feedback-meta"><span class="feedback-member">Ahmed Khan</span><span class="feedback-score">⭐⭐⭐⭐</span></div><div class="feedback-text">"Staff is very responsive. Internet could be more consistent."</div></div>
+          <div class="feedback-prev"><div class="feedback-meta"><span class="feedback-member">Zara Sheikh</span><span class="feedback-score">⭐⭐⭐⭐⭐</span></div><div class="feedback-text">"Love the pantry upgrades! Always clean and well-maintained."</div></div>
+          <div class="feedback-prev"><div class="feedback-meta"><span class="feedback-member">Omar Farooq</span><span class="feedback-score">⭐⭐⭐</span></div><div class="feedback-text">"Meeting rooms get booked too quickly. Maybe add a waitlist option?"</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ ADMIN: HOURS OVERVIEW ═══════════════ -->
+    <div class="page" id="page-admin-hours">
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-num">8.4h</div><div class="stat-label">Avg Usage / Day</div><div class="stat-sub">across all members</div></div>
+        <div class="stat-card amber"><div class="stat-num">7</div><div class="stat-label">Over 11h Today</div><div class="stat-sub">Approaching 12h limit</div></div>
+        <div class="stat-card red"><div class="stat-num">2</div><div class="stat-label">Exceeded 12h</div><div class="stat-sub">This week</div></div>
+        <div class="stat-card green"><div class="stat-num">6:45AM</div><div class="stat-label">Earliest Arrival</div></div>
+      </div>
+      <div class="card">
+        <div class="section-header">
+          <div class="card-title" style="margin-bottom:0">Member Hours — Today</div>
+          <select class="form-select" style="width:140px;padding:7px 11px;font-size:12px;"><option>All Members</option><option>Near limit (10h+)</option><option>Over limit</option></select>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Member</th><th>Office</th><th>Defined Hours</th><th>Today's Usage</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Ahmed Khan</strong></td><td>Office 7</td><td>9:00 AM – 9:00 PM</td><td>8h 12m</td><td><span class="tag tag-done">Normal</span></td></tr>
+            <tr><td><strong>Zara Sheikh</strong></td><td>12-person</td><td>8:00 AM – 8:00 PM</td><td>11h 45m</td><td><span class="tag tag-prog">Near limit</span></td></tr>
+            <tr><td><strong>Omar Farooq</strong></td><td>Shared desk</td><td>10:00 AM – 10:00 PM</td><td>7h 00m</td><td><span class="tag tag-done">Normal</span></td></tr>
+            <tr><td><strong>Fatima Rizvi</strong></td><td>4-person</td><td>7:00 AM – 9:00 PM</td><td>12h 30m</td><td><span class="tag tag-open">Exceeded</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- FEEDBACK GATE OVERLAY -->
+  <div class="feedback-gate" id="feedback-gate">
+    <div class="gate-box">
+      <div class="gate-icon">📋</div>
+      <div class="gate-title">Monthly Feedback Required</div>
+      <div class="gate-month" id="gate-month-label">April 2025 Feedback</div>
+      <div class="gate-body">
+        Your portal access is temporarily restricted until you complete the monthly feedback form.<br><br>
+        This takes <strong>2 minutes</strong> and helps The Cubicle team improve your experience every month.
+      </div>
+      <div class="gate-progress"><div class="gate-progress-fill" style="width:0%" id="gate-bar"></div></div>
+      <div style="font-size:12px;color:var(--light);margin-bottom:20px;" id="gate-progress-label">0 of 5 sections completed</div>
+      <button class="btn btn-primary" style="width:100%;padding:13px;font-size:15px;" onclick="goToFeedbackFromGate()">Complete Feedback Now →</button>
+      <div style="font-size:12px;color:var(--light);margin-top:14px;">Access restores automatically once submitted</div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ═══════════════ MEMBER: INVOICES ═══════════════ -->
+    <div class="page" id="page-invoices">
+      <div class="stats-row">
+        <div class="stat-card" style="border-top-color:var(--terracotta);"><div class="stat-num" style="color:var(--terracotta);">1</div><div class="stat-label">Unpaid Invoice</div><div class="stat-sub">Due May 1</div></div>
+        <div class="stat-card amber"><div class="stat-num">1</div><div class="stat-label">Awaiting Confirmation</div><div class="stat-sub">Payment submitted</div></div>
+        <div class="stat-card green"><div class="stat-num">3</div><div class="stat-label">Paid This Year</div><div class="stat-sub">Jan · Feb · Mar</div></div>
+        <div class="stat-card sage"><div class="stat-num">PKR 1.8L</div><div class="stat-label">Total Paid 2025</div></div>
+      </div>
+
+      <!-- UNPAID -->
+      <div style="font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mid);margin-bottom:10px;">Unpaid</div>
+      <div class="inv-card" id="inv-may">
+        <div class="inv-header" onclick="toggleInv('inv-may')">
+          <div class="inv-icon unpaid">🧾</div>
+          <div class="inv-meta">
+            <div class="inv-num">INV-2025-005 · May 2025</div>
+            <div class="inv-desc">Monthly office rental · Office 7 (7-person) · Due May 1</div>
+          </div>
+          <div>
+            <div class="inv-amount">PKR 45,000</div>
+            <div style="text-align:right;margin-top:4px;"><span class="tag tag-unpaid">Unpaid</span></div>
+          </div>
+        </div>
+        <div class="inv-body" id="inv-may-body">
+          <div class="inv-line"><span>Office 7 — Monthly Rent (May)</span><span>PKR 40,000</span></div>
+          <div class="inv-line"><span>Electricity surcharge</span><span>PKR 3,000</span></div>
+          <div class="inv-line"><span>Internet & utilities</span><span>PKR 2,000</span></div>
+          <div class="inv-line total"><span>Total Due</span><span>PKR 45,000</span></div>
+
+          <div style="margin-top:16px;padding:14px;border-radius:10px;background:var(--cream);border:1px solid var(--border);">
+            <div style="font-size:12px;font-weight:600;color:var(--mid);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;">Payment Details</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;">
+              <div><div style="color:var(--mid);font-size:11px;">Bank</div><div style="font-weight:500;margin-top:2px;">HBL — The Cubicle</div></div>
+              <div><div style="color:var(--mid);font-size:11px;">Account No.</div><div style="font-weight:500;margin-top:2px;">0123-4567890-01</div></div>
+              <div><div style="color:var(--mid);font-size:11px;">IBAN</div><div style="font-weight:500;margin-top:2px;">PK36HABB0000012345670101</div></div>
+              <div><div style="color:var(--mid);font-size:11px;">Cash payment</div><div style="font-weight:500;margin-top:2px;">Reception desk</div></div>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <div style="font-size:12px;font-weight:600;color:var(--mid);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">Submit Payment Proof</div>
+            <div class="proof-box" onclick="document.getElementById('proof-may').click()">
+              <div style="font-size:22px;margin-bottom:6px;">📎</div>
+              <div style="font-size:13px;font-weight:500;color:var(--charcoal);">Upload bank transfer receipt</div>
+              <div style="font-size:11px;color:var(--mid);margin-top:3px;">PNG, JPG or PDF · max 5 MB</div>
+              <input type="file" id="proof-may" accept="image/*,.pdf" onchange="handleProof('may',this)">
+            </div>
+            <div class="proof-uploaded" id="proof-may-done">
+              <span>✅</span><span id="proof-may-name">receipt.jpg uploaded</span>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:12px;">
+              <button class="btn btn-primary" style="flex:1;" onclick="submitPayment('inv-may','INV-2025-005')">Mark as Paid & Submit Proof</button>
+              <button class="btn btn-secondary" onclick="showToast('Invoice downloaded')">⬇ Download PDF</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PENDING CONFIRMATION -->
+      <div style="font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mid);margin:18px 0 10px;">Awaiting Confirmation</div>
+      <div class="inv-card" id="inv-apr">
+        <div class="inv-header" onclick="toggleInv('inv-apr')">
+          <div class="inv-icon pending">⏳</div>
+          <div class="inv-meta">
+            <div class="inv-num">INV-2025-004 · April 2025</div>
+            <div class="inv-desc">Monthly office rental · Office 7 · Proof submitted Apr 2</div>
+          </div>
+          <div>
+            <div class="inv-amount">PKR 45,000</div>
+            <div style="text-align:right;margin-top:4px;"><span class="tag tag-pending">Pending</span></div>
+          </div>
+        </div>
+        <div class="inv-body" id="inv-apr-body">
+          <div class="inv-line"><span>Office 7 — Monthly Rent (April)</span><span>PKR 40,000</span></div>
+          <div class="inv-line"><span>Electricity surcharge</span><span>PKR 3,000</span></div>
+          <div class="inv-line"><span>Internet & utilities</span><span>PKR 2,000</span></div>
+          <div class="inv-line total"><span>Total</span><span>PKR 45,000</span></div>
+          <div style="margin-top:14px;padding:12px 14px;border-radius:9px;background:var(--amber-pale);border:1px solid #E6BE8A;font-size:13px;color:#7A4B0A;">
+            ⏳ &nbsp;Bank transfer receipt submitted on <strong>Apr 2</strong>. Awaiting admin confirmation.
+          </div>
+        </div>
+      </div>
+
+      <!-- PAID HISTORY -->
+      <div style="font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mid);margin:18px 0 10px;">Paid</div>
+      <div class="inv-card" id="inv-mar">
+        <div class="inv-header" onclick="toggleInv('inv-mar')">
+          <div class="inv-icon paid">✅</div>
+          <div class="inv-meta">
+            <div class="inv-num">INV-2025-003 · March 2025</div>
+            <div class="inv-desc">Monthly office rental · Paid via bank transfer · Mar 3</div>
+          </div>
+          <div>
+            <div class="inv-amount">PKR 45,000</div>
+            <div style="text-align:right;margin-top:4px;"><span class="tag tag-paid">Paid</span></div>
+          </div>
+        </div>
+        <div class="inv-body" id="inv-mar-body">
+          <div class="inv-line"><span>Office 7 — Monthly Rent (March)</span><span>PKR 40,000</span></div>
+          <div class="inv-line"><span>Electricity surcharge</span><span>PKR 3,000</span></div>
+          <div class="inv-line"><span>Internet & utilities</span><span>PKR 2,000</span></div>
+          <div class="inv-line total"><span>Total Paid</span><span>PKR 45,000</span></div>
+          <div style="margin-top:14px;padding:12px 14px;border-radius:9px;background:var(--sage-pale);border:1px solid var(--sage);font-size:13px;color:var(--forest);">
+            ✅ &nbsp;Confirmed by admin on <strong>Mar 4, 2025</strong> · Bank transfer · <button class="btn btn-secondary" style="padding:3px 10px;font-size:11px;" onclick="showToast('Receipt downloaded')">Download Receipt</button>
+          </div>
+        </div>
+      </div>
+      <div class="inv-card">
+        <div class="inv-header" onclick="toggleInv('inv-feb')">
+          <div class="inv-icon paid">✅</div>
+          <div class="inv-meta"><div class="inv-num">INV-2025-002 · February 2025</div><div class="inv-desc">Monthly office rental · Cash payment · Feb 1</div></div>
+          <div><div class="inv-amount">PKR 45,000</div><div style="text-align:right;margin-top:4px;"><span class="tag tag-paid">Paid</span></div></div>
+        </div>
+        <div class="inv-body" id="inv-feb-body">
+          <div class="inv-line total"><span>Total Paid</span><span>PKR 45,000</span></div>
+          <div style="margin-top:12px;padding:10px 14px;border-radius:9px;background:var(--sage-pale);border:1px solid var(--sage);font-size:13px;color:var(--forest);">✅ Confirmed by admin · Feb 2, 2025 · Cash</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ ADMIN: INVOICES ═══════════════ -->
+    <div class="page" id="page-admin-invoices">
+      <div class="stats-row">
+        <div class="stat-card red"><div class="stat-num">2</div><div class="stat-label">Overdue / Unpaid</div><div class="stat-sub">PKR 90,000 outstanding</div></div>
+        <div class="stat-card amber"><div class="stat-num">3</div><div class="stat-label">Proof Submitted</div><div class="stat-sub">Awaiting confirmation</div></div>
+        <div class="stat-card green"><div class="stat-num">37</div><div class="stat-label">Paid This Month</div><div class="stat-sub">PKR 16.65L collected</div></div>
+        <div class="stat-card sage"><div class="stat-num">42</div><div class="stat-label">Total Invoices</div><div class="stat-sub">May 2025</div></div>
+      </div>
+
+      <!-- Action needed -->
+      <div class="card" style="margin-bottom:18px;">
+        <div class="section-header">
+          <div class="card-title" style="margin-bottom:0;">⚡ Needs Action — Proof Submitted</div>
+          <span class="tag tag-pending">3 pending</span>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Member</th><th>Invoice</th><th>Amount</th><th>Method</th><th>Submitted</th><th>Proof</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Ahmed Khan</strong><br><span style="font-size:11px;color:var(--mid)">Office 7</span></td>
+              <td>INV-2025-004<br><span style="font-size:11px;color:var(--mid)">April</span></td>
+              <td><strong>PKR 45,000</strong></td>
+              <td>Bank transfer</td>
+              <td>Apr 2</td>
+              <td><button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;" onclick="showToast('Opening proof image...')">👁 View Proof</button></td>
+              <td style="display:flex;gap:6px;padding-top:14px;">
+                <button class="btn btn-forest" style="padding:5px 12px;font-size:12px;" onclick="confirmPayment(this,'Ahmed Khan','April')">✓ Confirm</button>
+                <button class="btn btn-secondary" style="padding:5px 12px;font-size:12px;" onclick="showToast('Payment query sent to Ahmed Khan')">Query</button>
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Zara Sheikh</strong><br><span style="font-size:11px;color:var(--mid)">12-person</span></td>
+              <td>INV-2025-004<br><span style="font-size:11px;color:var(--mid)">April</span></td>
+              <td><strong>PKR 75,000</strong></td>
+              <td>Cash</td>
+              <td>Apr 1</td>
+              <td><span style="font-size:12px;color:var(--mid);">Cash — no proof</span></td>
+              <td style="display:flex;gap:6px;padding-top:14px;">
+                <button class="btn btn-forest" style="padding:5px 12px;font-size:12px;" onclick="confirmPayment(this,'Zara Sheikh','April')">✓ Confirm</button>
+                <button class="btn btn-secondary" style="padding:5px 12px;font-size:12px;" onclick="showToast('Query sent')">Query</button>
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Omar Farooq</strong><br><span style="font-size:11px;color:var(--mid)">Shared desk</span></td>
+              <td>INV-2025-004<br><span style="font-size:11px;color:var(--mid)">April</span></td>
+              <td><strong>PKR 18,000</strong></td>
+              <td>Bank transfer</td>
+              <td>Apr 3</td>
+              <td><button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;" onclick="showToast('Opening proof image...')">👁 View Proof</button></td>
+              <td style="display:flex;gap:6px;padding-top:14px;">
+                <button class="btn btn-forest" style="padding:5px 12px;font-size:12px;" onclick="confirmPayment(this,'Omar Farooq','April')">✓ Confirm</button>
+                <button class="btn btn-secondary" style="padding:5px 12px;font-size:12px;" onclick="showToast('Query sent')">Query</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Overdue -->
+      <div class="card" style="margin-bottom:18px;">
+        <div class="section-header">
+          <div class="card-title" style="margin-bottom:0;color:var(--red);">🔴 Overdue / Unpaid</div>
+          <button class="btn btn-red" style="padding:7px 14px;font-size:12px;" onclick="showToast('Reminders sent to 2 members')">Send Reminders</button>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Member</th><th>Invoice</th><th>Amount</th><th>Due Date</th><th>Days Late</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Fatima Rizvi</strong><br><span style="font-size:11px;color:var(--mid)">4-person</span></td>
+              <td>INV-2025-004 · April</td>
+              <td><strong style="color:var(--red)">PKR 28,000</strong></td>
+              <td>Apr 1</td>
+              <td><span style="color:var(--red);font-weight:600;">24 days</span></td>
+              <td><span class="tag tag-overdue">Overdue</span></td>
+              <td><button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;" onclick="showToast('Reminder sent to Fatima Rizvi')">Remind</button></td>
+            </tr>
+            <tr>
+              <td><strong>Kamran Siddiqui</strong><br><span style="font-size:11px;color:var(--mid)">2-person</span></td>
+              <td>INV-2025-004 · April</td>
+              <td><strong style="color:var(--red)">PKR 22,000</strong></td>
+              <td>Apr 1</td>
+              <td><span style="color:var(--red);font-weight:600;">24 days</span></td>
+              <td><span class="tag tag-overdue">Overdue</span></td>
+              <td><button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;" onclick="showToast('Reminder sent to Kamran Siddiqui')">Remind</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Post new invoice -->
+      <div class="card">
+        <div class="card-title">Post a New Invoice</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Member / Office</label>
+            <select class="form-select">
+              <option>Ahmed Khan — Office 7</option>
+              <option>Zara Sheikh — 12-person</option>
+              <option>Omar Farooq — Shared desk</option>
+              <option>Fatima Rizvi — 4-person</option>
+              <option>All Members (bulk)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Invoice Month</label>
+            <select class="form-select">
+              <option>May 2025</option><option>June 2025</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Due Date</label>
+            <input class="form-input" type="date">
+          </div>
+        </div>
+        <div style="margin-bottom:14px;" id="inv-line-items">
+          <div class="form-label" style="margin-bottom:8px;">Line Items</div>
+          <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:8px;align-items:center;">
+            <input class="form-input" placeholder="Description (e.g. Monthly rent)" value="Monthly Office Rent">
+            <input class="form-input" style="width:130px;" placeholder="PKR amount" value="40,000">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:8px;align-items:center;">
+            <input class="form-input" placeholder="Description" value="Electricity surcharge">
+            <input class="form-input" style="width:130px;" placeholder="PKR amount" value="3,000">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;">
+            <input class="form-input" placeholder="Description" value="Internet & utilities">
+            <input class="form-input" style="width:130px;" placeholder="PKR amount" value="2,000">
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <button class="btn btn-secondary" onclick="showToast('Line item added')">+ Add line item</button>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="font-family:'DM Serif Display',serif;font-size:18px;color:var(--charcoal);">Total: PKR 45,000</div>
+            <button class="btn btn-primary" onclick="showToast('Invoice posted & member notified ✓')">Post Invoice</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+<div class="modal-overlay" id="book-modal">
+  <div class="modal">
+    <div class="modal-title">Book a Room</div>
+    <div class="form-group"><label class="form-label">Room</label>
+      <select class="form-select" id="modal-room">
+        <option>Huddle Room A · 4 persons</option><option>Huddle Room B · 4 persons</option>
+        <option>Meeting Room 1 · 10 persons</option><option>Meeting Room 2 · 10 persons</option>
+      </select>
+    </div>
+    <div class="two-inputs">
+      <div class="form-group"><label class="form-label">Date</label><input class="form-input" type="date" id="modal-date"></div>
+      <div class="form-group"><label class="form-label">Attendees</label><input class="form-input" type="number" min="1" max="10" placeholder="e.g. 4"></div>
+    </div>
+    <div class="two-inputs">
+      <div class="form-group"><label class="form-label">Start Time</label>
+        <select class="form-select"><option>9:00 AM</option><option>9:30 AM</option><option>10:00 AM</option><option>10:30 AM</option><option>11:00 AM</option><option>11:30 AM</option><option>12:00 PM</option><option>1:00 PM</option><option>2:00 PM</option><option>3:00 PM</option><option>4:00 PM</option><option>5:00 PM</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Duration</label>
+        <select class="form-select"><option>30 minutes</option><option>1 hour</option><option>1.5 hours</option><option>2 hours</option><option>3 hours</option><option>Half day</option><option>Full day</option></select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Purpose</label><input class="form-input" placeholder="e.g. Team standup, Client meeting..."></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmBooking()">Confirm Booking</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── LOGIN LOGIC ──
+  const MEMBERS = [
+    { email:'ahmed@thecubicle.pk',  pass:'member123', name:'Ahmed Khan',   role:'member', office:'Office 7 · 7-person',  avatar:'AK' },
+    { email:'zara@thecubicle.pk',   pass:'member123', name:'Zara Sheikh',  role:'member', office:'12-person office',      avatar:'ZS' },
+    { email:'omar@thecubicle.pk',   pass:'member123', name:'Omar Farooq',  role:'member', office:'Shared Desk',           avatar:'OF' },
+    { email:'fatima@thecubicle.pk', pass:'member123', name:'Fatima Rizvi', role:'member', office:'4-person office',       avatar:'FR' },
+  ];
+  const ADMINS = [
+    { email:'admin@thecubicle.pk',  pass:'admin123',  name:'The Cubicle', role:'admin',  office:'Admin · Gulberg 3',     avatar:'TC' },
+  ];
+
+  let currentUser = null;
+
+  // ── Hidden admin dot: click 5 times fast to reveal admin login ──
+  let dotClicks = 0, dotTimer = null;
+  function adminDotClick() {
+    dotClicks++;
+    const dot = document.getElementById('admin-dot');
+    dot.style.background = 'var(--sage)';
+    clearTimeout(dotTimer);
+    dotTimer = setTimeout(() => {
+      dotClicks = 0;
+      dot.style.background = 'var(--border)';
+    }, 2000);
+    if (dotClicks >= 5) {
+      dotClicks = 0;
+      dot.style.background = 'var(--border)';
+      showAdminLogin();
+    }
+  }
+
+  function showAdminLogin() {
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('admin-login-screen').classList.remove('hidden');
+    document.getElementById('admin-err').classList.remove('show');
+  }
+
+  function showMemberLogin() {
+    document.getElementById('admin-login-screen').classList.add('hidden');
+    document.getElementById('login-screen').classList.remove('hidden');
+    document.getElementById('member-err').classList.remove('show');
+  }
+
+  function fillDemo(email, pass) {
+    document.getElementById('member-email').value = email;
+    document.getElementById('member-pass').value  = pass;
+  }
+
+  function fillAdminDemo() {
+    document.getElementById('admin-email').value = 'admin@thecubicle.pk';
+    document.getElementById('admin-pass').value  = 'admin123';
+  }
+
+  function doLogin(role) {
+    const email = document.getElementById(role+'-email').value.trim().toLowerCase();
+    const pass  = document.getElementById(role+'-pass').value;
+    const errEl = document.getElementById(role+'-err');
+    errEl.classList.remove('show');
+
+    const db   = role === 'admin' ? ADMINS : MEMBERS;
+    const user = db.find(u => u.email === email && u.pass === pass);
+
+    if (!user) {
+      errEl.classList.add('show');
+      const inp = document.getElementById(role+'-pass');
+      inp.style.borderColor = 'var(--red)';
+      setTimeout(() => inp.style.borderColor = '', 1400);
+      return;
+    }
+
+    currentUser = user;
+    // Hide both login screens
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('admin-login-screen').classList.add('hidden');
+    // Show app
+    document.getElementById('app-sidebar').style.display = 'flex';
+    document.getElementById('app-main').style.display    = 'block';
+
+    // Populate sidebar
+    document.getElementById('user-avatar').textContent       = user.avatar;
+    document.getElementById('user-name-display').textContent = user.name;
+    document.getElementById('user-role-display').textContent = user.office;
+    // Always hide role toggle — role is determined by login
+    document.querySelector('.role-toggle').style.display = 'none';
+
+    if (role === 'admin') {
+      document.getElementById('member-nav').style.display         = 'none';
+      document.getElementById('admin-nav').style.display          = 'block';
+      document.getElementById('hours-chip-display').style.display = 'none';
+      showPage('admin-dash');
+    } else {
+      document.getElementById('member-nav').style.display         = 'block';
+      document.getElementById('admin-nav').style.display          = 'none';
+      document.getElementById('hours-chip-display').style.display = 'flex';
+      showPage('dashboard');
+      // Check if feedback is overdue — show gate after short delay
+      setTimeout(checkFeedbackGate, 800);
+    }
+  }
+
+  // Enter key support
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    if (!document.getElementById('login-screen').classList.contains('hidden'))       doLogin('member');
+    else if (!document.getElementById('admin-login-screen').classList.contains('hidden')) doLogin('admin');
+  });
+
+  function doLogout() {
+    currentUser = null;
+    document.getElementById('app-sidebar').style.display = 'none';
+    document.getElementById('app-main').style.display    = 'none';
+    document.getElementById('login-screen').classList.remove('hidden');
+    document.getElementById('admin-login-screen').classList.add('hidden');
+    document.getElementById('member-err').classList.remove('show');
+    document.querySelector('.role-toggle').style.display = 'flex';
+  }
+
+  // Removed old switchLoginTab — no longer needed
+
+  // ── DATE ──
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const now=new Date();
+  document.getElementById('top-date').textContent=days[now.getDay()]+', '+now.getDate()+' '+months[now.getMonth()]+' '+now.getFullYear();
+  document.querySelectorAll('input[type=date]').forEach(el=>el.value=now.toISOString().split('T')[0]);
+
+  // Page nav
+  const pageTitles={
+    'dashboard':'My Dashboard','bookings':'Book a Room','my-bookings':'My Bookings',
+    'hours':'Working Hours','announcements':'Announcements','issues':'Report an Issue',
+    'visitors':'Visitor Registration','requests':'Special Requests','feedback':'Monthly Feedback',
+    'admin-dash':'Admin Overview','admin-bookings':'All Bookings','admin-occupancy':'Occupancy Map',
+    'admin-announce':'Announcements','admin-issues':'Issue Tracker','admin-visitors':'Visitor Log',
+    'admin-requests':'Special Requests','admin-feedback':'Feedback Reports','admin-hours':'Hours Overview',
+    'invoices':'My Invoices','admin-invoices':'Invoice Management',
+  };
+
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    const el=document.getElementById('page-'+id);
+    if(el){ el.classList.add('active'); }
+    document.getElementById('page-title').textContent=pageTitles[id]||'';
+    document.querySelectorAll('.nav-item').forEach(btn=>{
+      if(btn.getAttribute('onclick')&&btn.getAttribute('onclick').includes("'"+id+"'")) btn.classList.add('active');
+    });
+  }
+
+  function setRole(role,e) {
+    document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('active'));
+    e.target.classList.add('active');
+    if(role==='admin'){
+      document.getElementById('member-nav').style.display='none';
+      document.getElementById('admin-nav').style.display='block';
+      document.getElementById('user-avatar').textContent='TC';
+      document.getElementById('user-name-display').textContent='The Cubicle';
+      document.getElementById('user-role-display').textContent='Admin · Gulberg 3';
+      document.getElementById('hours-chip-display').style.display='none';
+      showPage('admin-dash');
+    } else {
+      document.getElementById('member-nav').style.display='block';
+      document.getElementById('admin-nav').style.display='none';
+      document.getElementById('user-avatar').textContent='AK';
+      document.getElementById('user-name-display').textContent='Ahmed Khan';
+      document.getElementById('user-role-display').textContent='Office 7 · 7-person';
+      document.getElementById('hours-chip-display').style.display='flex';
+      showPage('dashboard');
+    }
+  }
+
+  // Booking grid
+  const slots=[
+    ['9 AM','free','booked','free','free','free'],
+    ['10 AM','mine','free','booked','free','free'],
+    ['11 AM','free','free','free','booked','free'],
+    ['12 PM','booked','free','free','free','booked'],
+    ['1 PM','free','booked','free','free','free'],
+    ['2 PM','free','free','booked','free','free'],
+    ['3 PM','mine','free','free','booked','free'],
+    ['4 PM','free','free','free','free','mine'],
+    ['5 PM','free','blocked','free','free','free'],
+  ];
+  const slotLabels={free:'Available',booked:'Booked',mine:'Mine',blocked:'–'};
+  function buildGrid(){
+    const grid=document.getElementById('booking-grid');
+    while(grid.children.length>6) grid.removeChild(grid.lastChild);
+    slots.forEach(row=>{
+      const t=document.createElement('div'); t.className='tg-time'; t.textContent=row[0]; grid.appendChild(t);
+      for(let i=1;i<=5;i++){
+        const s=document.createElement('div'); s.className='tg-slot '+row[i]; s.textContent=slotLabels[row[i]];
+        if(row[i]==='free') s.onclick=()=>openBookModal('');
+        grid.appendChild(s);
+      }
+    });
+  }
+  buildGrid();
+
+  function switchRoom(el,room){
+    document.querySelectorAll('.room-tab').forEach(t=>t.classList.remove('active')); el.classList.add('active');
+    const labels={'huddle-a':'Huddle Room A · 4 persons · Ground floor','huddle-b':'Huddle Room B · 4 persons · First floor','meeting-1':'Meeting Room 1 · 10 persons · Ground floor','meeting-2':'Meeting Room 2 · 10 persons · First floor'};
+    document.getElementById('room-label').textContent=labels[room];
+  }
+
+  // Modal
+  function openBookModal(room){
+    const sel=document.getElementById('modal-room');
+    const map={'Huddle Room A':0,'Huddle Room B':1,'Meeting Room 1':2,'Meeting Room 2':3};
+    if(room&&map[room]!==undefined) sel.selectedIndex=map[room];
+    document.getElementById('book-modal').classList.add('open');
+  }
+  function closeModal(){ document.getElementById('book-modal').classList.remove('open'); }
+  function confirmBooking(){ closeModal(); showToast('Room booked successfully! ✓'); }
+  document.getElementById('book-modal').addEventListener('click',e=>{ if(e.target===document.getElementById('book-modal')) closeModal(); });
+
+  // Toast
+  let toastT;
+  function showToast(msg){
+    const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+    clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),3200);
+  }
+
+  // Working hours validator
+  function parseHour(s){
+    const [time,ampm]=s.split(' '); let [h]=time.split(':').map(Number);
+    if(ampm==='PM'&&h!==12) h+=12; if(ampm==='AM'&&h===12) h=0; return h;
+  }
+  function updateHoursChip(){
+    const arr=document.getElementById('arrive-time').value;
+    const dep=document.getElementById('depart-time').value;
+    const diff=parseHour(dep)-parseHour(arr);
+    const bar=document.getElementById('val-bar');
+    const ok=document.getElementById('val-ok');
+    const dur=document.getElementById('val-duration');
+    dur.textContent=diff+' hours';
+    const pct=Math.min(100,(diff/12)*100);
+    bar.style.width=pct+'%';
+    if(diff>12){
+      bar.className='progress-fill pf-red'; bar.style.width='100%';
+      ok.textContent='✗ Exceeds 12h limit'; ok.style.color='var(--red)';
+      document.getElementById('hours-validator').style.background='var(--red-pale)';
+      document.getElementById('hours-validator').style.borderColor='#E8AAAA';
+    } else if(diff>=10){
+      bar.className='progress-fill pf-amber';
+      ok.textContent='⚠ Approaching limit'; ok.style.color='var(--amber)';
+      document.getElementById('hours-validator').style.background='var(--amber-pale)';
+      document.getElementById('hours-validator').style.borderColor='#E6BE8A';
+    } else {
+      bar.className='progress-fill pf-green';
+      ok.textContent='✓ Within fair usage'; ok.style.color='var(--forest)';
+      document.getElementById('hours-validator').style.background='var(--sage-pale)';
+      document.getElementById('hours-validator').style.borderColor='var(--sage)';
+    }
+    document.getElementById('hours-chip-text').textContent=arr+' – '+dep;
+  }
+
+  function toggleDay(el){ el.classList.toggle('active'); }
+
+  function saveHours(){
+    const arr=document.getElementById('arrive-time').value;
+    const dep=document.getElementById('depart-time').value;
+    showToast('Working hours saved: '+arr+' – '+dep+' ✓');
+  }
+
+  // Feedback stars
+  function rateStar(el){
+    const row=el.closest('.star-row');
+    const val=parseInt(el.dataset.v);
+    const labels=['','Needs work','Fair','Good','Very Good','Excellent'];
+    row.querySelectorAll('.star').forEach((s,i)=>{ s.classList.toggle('lit',(i+1)<=val); });
+    const info=row.nextElementSibling;
+    if(info) info.textContent=val+' / 5 — '+labels[val];
+  }
+
+  function submitFeedback() {
+    // Mark member's feedback as submitted — auto-unlock portal
+    feedbackSubmitted = true;
+    document.getElementById('feedback-gate').classList.remove('active');
+
+    // Simulate real-time arrival on admin side (would be a websocket/push in production)
+    const latestEl = document.getElementById('fb-latest-ahmed');
+    if (latestEl) latestEl.style.display = 'block';
+
+    // Update admin counter (simulate)
+    const cntEl = document.getElementById('adm-fb-count');
+    if (cntEl) cntEl.textContent = String(parseInt(cntEl.textContent) + 1);
+    const pendEl = document.getElementById('adm-fb-pending');
+    if (pendEl && parseInt(pendEl.textContent) > 0)
+      pendEl.textContent = String(parseInt(pendEl.textContent) - 1);
+
+    showToast('🙏 Feedback submitted! Portal fully restored.');
+    showPage('dashboard');
+  }
+
+  // ── FEEDBACK GATE SYSTEM ──
+  let feedbackSubmitted = false; // in production, read from DB per member
+  const FEEDBACK_DUE_DAY = 5;   // gate activates after 5th of next month
+
+  function checkFeedbackGate() {
+    if (!currentUser || currentUser.role === 'admin') return;
+    // For demo: simulate Omar Farooq as the member who hasn't submitted
+    if (currentUser.email === 'omar@thecubicle.pk' && !feedbackSubmitted) {
+      showFeedbackGate();
+    }
+  }
+
+  function showFeedbackGate() {
+    const gate = document.getElementById('feedback-gate');
+    gate.classList.add('active');
+    // Animate progress bar to 0 (not started)
+    animateGateBar(0, 0);
+  }
+
+  function animateGateBar(pct, sections) {
+    const bar   = document.getElementById('gate-bar');
+    const label = document.getElementById('gate-progress-label');
+    if (bar)   bar.style.width = pct + '%';
+    if (label) label.textContent = sections + ' of 5 sections completed';
+  }
+
+  function goToFeedbackFromGate() {
+    // Don't close gate yet — close only on actual submit
+    document.getElementById('feedback-gate').classList.remove('active');
+    showPage('feedback');
+    // Reopen gate if they navigate away without submitting
+    let gateTimeout = setTimeout(() => {
+      if (!feedbackSubmitted && currentUser && currentUser.email === 'omar@thecubicle.pk') {
+        document.getElementById('feedback-gate').classList.add('active');
+      }
+    }, 60000); // give 60s to fill it
+  }
+
+  // Block navigation away from feedback if gate member tries to switch pages
+  const _origShowPage = showPage;
+  // Intercept showPage to enforce gate
+  function showPage(id) {
+    _origShowPage(id);
+    // After page switch, re-check gate (allow feedback page always)
+    if (id !== 'feedback') {
+      setTimeout(checkFeedbackGate, 100);
+    }
+    // Update gate progress bar as user fills feedback sections
+    if (id === 'feedback') {
+      animateGateBar(0, 0);
+    }
+  }
+
+  // Track star ratings to update gate progress
+  function rateStar(el) {
+    const row = el.closest('.star-row');
+    const val = parseInt(el.dataset.v);
+    const labels = ['','Needs work','Fair','Good','Very Good','Excellent'];
+    row.querySelectorAll('.star').forEach((s, i) => { s.classList.toggle('lit', (i+1) <= val); });
+    const info = row.nextElementSibling;
+    if (info) info.textContent = val + ' / 5 — ' + labels[val];
+    // Count completed rating groups
+    const completed = document.querySelectorAll('.star-row').length > 0
+      ? Array.from(document.querySelectorAll('.rating-group')).filter(g => {
+          return Array.from(g.querySelectorAll('.star')).some(s => s.classList.contains('lit'));
+        }).length
+      : 0;
+    const pct = Math.round((completed / 5) * 100);
+    animateGateBar(pct, completed);
+  }
+
+  // Admin: manually unlock a member
+  function adminUnlock(rowId, name) {
+    const row = document.getElementById(rowId);
+    if (row) {
+      row.querySelector('.tag').className = 'tag tag-done';
+      row.querySelector('.tag').textContent = '✓ Manually unlocked';
+      row.querySelectorAll('button').forEach(b => b.disabled = true);
+      row.querySelectorAll('button').forEach(b => b.style.opacity = '.4');
+      const pendEl = document.getElementById('adm-fb-pending');
+      if (pendEl && parseInt(pendEl.textContent) > 0)
+        pendEl.textContent = String(parseInt(pendEl.textContent) - 1);
+    }
+    showToast(name + ' — portal access restored ✓');
+  }
+
+  function sendReminder(name) {
+    showToast('Reminder sent to ' + name + ' via email & portal 📧');
+  }
+
+  function sendBulkReminder() {
+    showToast('Reminders sent to all 4 pending members 📧');
+  }
+  function submitVisitor(){
+    const n=document.getElementById('vis-name').value||'Your visitor';
+    showToast(n+' registered successfully ✓');
+  }
+
+  // Announcement preview
+  function updateAnnPreview(){
+    const type=document.getElementById('ann-type').value;
+    const title=document.getElementById('ann-title-input').value||'Your announcement title';
+    const body=document.getElementById('ann-body-input').value||'Your message will appear here...';
+    const preview=document.getElementById('ann-preview');
+    preview.className='ann-card '+type;
+    document.getElementById('preview-title').textContent=title;
+    document.getElementById('preview-body').textContent=body;
+  }
+
+  function postAnnouncement(){
+    const title=document.getElementById('ann-title-input').value;
+    if(!title){ showToast('Please add a title first'); return; }
+    showToast('Announcement posted to all members ✓');
+    document.getElementById('ann-title-input').value='';
+    document.getElementById('ann-body-input').value='';
+    updateAnnPreview();
+  }
+
+  // ── INVOICE FUNCTIONS ──
+  function toggleInv(id){
+    const body=document.getElementById(id+'-body');
+    if(body) body.classList.toggle('open');
+  }
+
+  function handleProof(id, input){
+    if(!input.files.length) return;
+    const name=input.files[0].name;
+    const done=document.getElementById('proof-'+id+'-done');
+    const nameEl=document.getElementById('proof-'+id+'-name');
+    if(done){ done.style.display='flex'; }
+    if(nameEl){ nameEl.textContent=name+' uploaded'; }
+    showToast('Receipt uploaded: '+name);
+  }
+
+  function submitPayment(cardId, invNum){
+    const card=document.getElementById(cardId);
+    if(!card) return;
+    // Update icon
+    const icon=card.querySelector('.inv-icon');
+    icon.className='inv-icon pending'; icon.textContent='⏳';
+    // Update tag
+    const tag=card.querySelector('.tag');
+    tag.className='tag tag-pending'; tag.textContent='Pending Confirmation';
+    // Update desc
+    const desc=card.querySelector('.inv-desc');
+    desc.textContent='Payment proof submitted · Awaiting admin confirmation';
+    // Hide the submit button area
+    const btn=card.querySelector('.btn-primary');
+    if(btn) btn.closest('div[style]').innerHTML='<div style="padding:12px 14px;border-radius:9px;background:var(--amber-pale);border:1px solid #E6BE8A;font-size:13px;color:#7A4B0A;">⏳ &nbsp;Proof submitted. Awaiting admin confirmation.</div>';
+    // Badge
+    document.getElementById('inv-badge').textContent='0';
+    showToast(invNum+' submitted — awaiting confirmation ✓');
+  }
+
+  function confirmPayment(btn, memberName, month){
+    const row=btn.closest('tr');
+    if(row){
+      const statusCell=row.querySelector('.tag');
+      if(statusCell){ statusCell.className='tag tag-paid'; statusCell.textContent='Paid ✓'; }
+      btn.closest('td').innerHTML='<span style="color:var(--forest);font-size:13px;font-weight:500;">✅ Confirmed</span>';
+    }
+    showToast(memberName+' — '+month+' payment confirmed ✓');
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createAdminAnnouncement, createAdminInvoice, createAdminMember, createAdminRoom, getAdminState, listAdminAnnouncements, listAdminBookings, listAdminInvoices, listAdminIssues, listAdminMembers, listAdminNotifications, listAdminRooms, listAdminSchedules, listAdminVisitors, markAdminNotificationRead, markAllAdminNotificationsRead, toggleAdminRoom, updateAdminAnnouncement, updateAdminBooking, updateAdminIssue, updateAdminMember, updateAdminRoom, updateAdminVisitor, updateMemberStatus, verifyAdminInvoice } from "./admin-mock-service";
+import type { Announcement, BookingStatus } from "./types";
+import type { AdminIssueStatus, AdminVisitor, CreateInvoiceInput, CreateMemberInput, CreateRoomInput, MemberAccountStatus } from "./admin-types";
+
+const adminKey = ["admin-state"];
+function useAdminList<T>(key: string, queryFn: () => Promise<T>) { return useQuery({ queryKey: [...adminKey, key], queryFn, staleTime: 15_000, refetchOnWindowFocus: false }); }
+function useAdminMutation<TInput, TResult>(mutationFn: (input: TInput) => Promise<TResult>) { const queryClient = useQueryClient(); return useMutation({ mutationFn, onSuccess: () => { void queryClient.invalidateQueries({ queryKey: adminKey }); } }); }
+
+export function useAdminState() { return useQuery({ queryKey: adminKey, queryFn: getAdminState, staleTime: 15_000, refetchOnWindowFocus: false }); }
+export function useAdminMembers() { return useAdminList("members", listAdminMembers); }
+export function useAdminRooms() { return useAdminList("rooms", listAdminRooms); }
+export function useAdminBookings() { return useAdminList("bookings", listAdminBookings); }
+export function useAdminSchedules() { return useAdminList("schedules", listAdminSchedules); }
+export function useAdminVisitors() { return useAdminList("visitors", listAdminVisitors); }
+export function useAdminIssues() { return useAdminList("issues", listAdminIssues); }
+export function useAdminAnnouncements() { return useAdminList("announcements", listAdminAnnouncements); }
+export function useAdminInvoices() { return useAdminList("invoices", listAdminInvoices); }
+export function useAdminNotifications() { return useAdminList("notifications", listAdminNotifications); }
+
+export function useCreateAdminMember() { return useAdminMutation((input: CreateMemberInput) => createAdminMember(input)); }
+export function useUpdateAdminMember() { return useAdminMutation((args: [string, Partial<CreateMemberInput>]) => updateAdminMember(args[0], args[1])); }
+export function useUpdateMemberStatus() { return useAdminMutation((args: [string, MemberAccountStatus]) => updateMemberStatus(args[0], args[1])); }
+export function useCreateAdminRoom() { return useAdminMutation((input: CreateRoomInput) => createAdminRoom(input)); }
+export function useUpdateAdminRoom() { return useAdminMutation((args: [string, Partial<CreateRoomInput>]) => updateAdminRoom(args[0], args[1])); }
+export function useToggleAdminRoom() { return useAdminMutation((id: string | [string]) => toggleAdminRoom(Array.isArray(id) ? id[0] : id)); }
+export function useUpdateAdminBooking() { return useAdminMutation((args: [string, BookingStatus, string?]) => updateAdminBooking(args[0], args[1], args[2])); }
+export function useUpdateAdminVisitor() { return useAdminMutation((args: [string, AdminVisitor["status"]]) => updateAdminVisitor(args[0], args[1])); }
+export function useUpdateAdminIssue() { return useAdminMutation((args: [string, AdminIssueStatus, string]) => updateAdminIssue(args[0], args[1], args[2])); }
+export function useCreateAdminAnnouncement() { return useAdminMutation((input: Pick<Announcement, "title" | "body" | "category"> & { is_published: boolean }) => createAdminAnnouncement(input)); }
+export function useUpdateAdminAnnouncement() { return useAdminMutation((args: [string, Partial<Pick<Announcement, "is_published" | "is_pinned" | "title" | "body" | "category">>]) => updateAdminAnnouncement(args[0], args[1])); }
+export function useCreateAdminInvoice() { return useAdminMutation((input: CreateInvoiceInput) => createAdminInvoice(input)); }
+export function useVerifyAdminInvoice() { return useAdminMutation((args: [string, string, string]) => verifyAdminInvoice(args[0], args[1], args[2])); }
+export function useMarkAdminNotificationRead() { return useAdminMutation((id: string) => markAdminNotificationRead(id)); }
+export function useMarkAllAdminNotificationsRead() { return useAdminMutation((_unused: undefined) => markAllAdminNotificationsRead()); }
