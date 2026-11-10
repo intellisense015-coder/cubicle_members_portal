@@ -110,6 +110,7 @@ export interface CreateRoomInput {
   close_time: string;
   description: string;
   is_active: boolean;
+  image_url?: string | null;
 }
 
 export interface CreateInvoiceInput {

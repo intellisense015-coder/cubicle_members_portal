@@ -12,7 +12,10 @@ export function readDemoValue<T>(key: string, fallback: T): T {
 
 export function writeDemoValue<T>(key: string, value: T) {
   if (typeof window === "undefined") return;
-  try { window.localStorage.setItem(`${PREFIX}${key}`, JSON.stringify(value)); } catch { /* demo persistence is best-effort */ }
+  try {
+    window.localStorage.setItem(`${PREFIX}${key}`, JSON.stringify(value));
+    window.dispatchEvent(new CustomEvent("cubicle-demo-sync", { detail: key }));
+  } catch { /* demo persistence is best-effort */ }
 }
 
 export function clearDemoData() {

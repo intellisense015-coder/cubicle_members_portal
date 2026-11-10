@@ -1,21 +1,89 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Bell, CalendarDays, Check, CircleAlert, Clock3, Plus, Users, Wrench } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowUpRight, Bell, CalendarClock, CircleAlert, Eye, UsersRound, Wrench } from "lucide-react";
 import { useDashboard } from "@/lib/queries";
 import { formatDate } from "@/lib/utils";
-import { Button, Card, EmptyState, KPIStatCard, PageHeader, SkeletonLoader, StatusBadge } from "@/components/ui";
+import { Card, EmptyState, Modal, PageHeader, SkeletonLoader, StatusBadge } from "@/components/ui";
+import { AppTable } from "@/components/ui/app-table";
+import { KpiCard } from "@/components/ui/kpi-card";
 
 export default function DashboardPage() {
   const { data, isLoading, isError } = useDashboard();
-  if (isLoading) return <div className="space-y-6"><SkeletonLoader className="h-28" /><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[1, 2, 3, 4].map((item) => <SkeletonLoader key={item} />)}</div><SkeletonLoader className="h-72" /></div>;
-  if (isError || !data) return <Card><div className="flex items-center gap-3 text-red"><CircleAlert size={18} /> Could not load your dashboard. Please refresh.</div></Card>;
+  const [selectedAnnouncement, setSelectedAnnouncement] = useState<typeof data extends undefined ? never : NonNullable<typeof data>['latestAnnouncement']>(null);
+
+  if (isLoading) {
+    return <div className="space-y-6"><SkeletonLoader className="h-28" /><div className="stat-grid">{[1, 2, 3, 4].map((item) => <SkeletonLoader key={item} />)}</div><SkeletonLoader className="h-72" /></div>;
+  }
+
+  if (isError || !data) {
+    return <Card><div className="flex items-center gap-3 text-red"><CircleAlert size={18} /> Could not load your dashboard. Please refresh.</div></Card>;
+  }
+
   const next = data.upcomingBookings.find((booking) => ["confirmed", "pending"].includes(booking.status));
-  const today = new Intl.DateTimeFormat("en-PK", { weekday: "long", month: "long", day: "numeric" }).format(new Date());
+  const activityRows = [
+    ...(data.latestAnnouncement ? [{
+      id: data.latestAnnouncement.id,
+      date: data.latestAnnouncement.published_at ?? data.latestAnnouncement.created_at,
+      type: "Announcement" as const,
+      title: data.latestAnnouncement.title,
+      detail: data.latestAnnouncement.body,
+      status: "new",
+      href: "/announcements",
+    }] : []),
+    ...data.upcomingBookings.map((booking) => ({
+      id: booking.id,
+      date: booking.start_at,
+      type: "Booking" as const,
+      title: booking.room?.name ?? "Meeting room",
+      detail: `${booking.purpose} · ${new Date(booking.start_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}–${new Date(booking.end_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`,
+      status: booking.status,
+      href: "/my-bookings",
+    })),
+  ];
 
-  return <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .2 }} className="space-y-6"><PageHeader title="Your day at The Cubicle" description={`${today} · Gulberg 3, Lahore`} action={<Link href="/bookings"><Button><Plus size={17} className="mr-2" />Book a room</Button></Link>} /><section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><KPIStatCard label="Visitors" value={data.visitorsToday.length} detail={data.visitorsToday[0]?.visitor_name ?? "No guests today"} icon={Users} tone="green" href="/visitors" /><KPIStatCard label="Bookings" value={data.upcomingBookings.length} detail={next?.room?.name ?? "Your calendar is clear"} icon={CalendarDays} tone="lavender" href="/my-bookings" /><KPIStatCard label="Complaints" value={data.openIssues.length} detail="Tap to view issue updates" icon={Wrench} tone="amber" href="/issues" /><KPIStatCard label="Announcements" value={data.unreadAnnouncements} detail="Unread from the Cubicle team" icon={Bell} tone="green" href="/announcements" /></section><section className="grid gap-6 xl:grid-cols-[1.25fr_.75fr]"><Card><div className="flex items-start justify-between gap-4"><div><h2 className="display text-[24px] font-bold text-ink">Upcoming booking</h2><p className="mt-1 text-sm text-muted">Your next room reservation.</p></div><Link href="/my-bookings" className="text-sm font-semibold text-forest">View all <ArrowRight size={15} className="ml-1 inline" /></Link></div>{next ? <div className="mt-6 rounded-[22px] border border-white/80 bg-white/55 p-5 shadow-[0_16px_36px_rgb(7_63_53_/_0.06)] backdrop-blur-xl"><div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div><p className="text-sm text-muted">{formatDate(next.start_at)}</p><h3 className="display mt-2 text-[28px] font-bold text-ink">{next.room?.name ?? "Meeting room"}</h3><div className="mt-3 flex flex-wrap gap-4 text-sm text-muted"><span className="inline-flex items-center gap-2"><Clock3 size={15} className="text-forest" />{new Date(next.start_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} – {new Date(next.end_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span><span>{next.purpose}</span></div></div><StatusBadge status={next.status} /></div><div className="mt-6 flex flex-wrap gap-3"><Link href="/my-bookings"><Button>View booking</Button></Link><Button variant="secondary" onClick={() => toast.success("Calendar invite prepared")}>Add to calendar</Button></div></div> : <div className="mt-6"><EmptyState title="No upcoming bookings" body="Book a room when you need a focused space for the day." action={<Link href="/bookings"><Button>Book a room</Button></Link>} /></div>}</Card><Card><div className="flex items-start justify-between gap-4"><div><h2 className="display text-[24px] font-bold text-ink">Announcements</h2><p className="mt-1 text-sm text-muted">The latest from your workspace.</p></div><Link href="/announcements" className="text-sm font-semibold text-forest">View all</Link></div>{data.latestAnnouncement ? <div className="mt-6 rounded-[22px] border border-white/80 bg-white/55 p-5 shadow-[0_16px_36px_rgb(7_63_53_/_0.06)] backdrop-blur-xl"><div className="flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sage-pale text-forest"><Bell size={16} /></span><StatusBadge status={data.latestAnnouncement.category} /></div><h3 className="mt-5 text-lg font-bold text-ink">{data.latestAnnouncement.title}</h3><p className="mt-2 text-sm leading-6 text-muted">{data.latestAnnouncement.body}</p><p className="mt-4 text-xs text-muted">{data.latestAnnouncement.published_at ? formatDate(data.latestAnnouncement.published_at) : "Recently"}</p></div> : <div className="mt-6"><EmptyState title="You are all caught up" body="New updates from the Cubicle team will appear here." /></div>}</Card></section><section><h2 className="display text-[24px] font-bold text-ink">Quick actions</h2><div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><QuickAction href="/bookings" icon={CalendarDays} title="Book a room" body="Find the right space." /><QuickAction href="/visitors" icon={Users} title="Add a visitor" body="Prepare reception." /><QuickAction href="/issues" icon={Wrench} title="Report an issue" body="Tell the team what needs attention." /><QuickAction href="/invoices" icon={Check} title="View invoices" body="Review your billing." /></div></section></motion.div>;
+  return <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .2 }} className="space-y-6">
+    <PageHeader title="Dashboard" />
+
+    <section className="stat-grid finance-stat-grid quotation-kpi-grid dashboard-kpi-grid">
+      <KpiCard className="stat-card" label="Visitors today" value={data.visitorsToday.length} icon={<UsersRound size={18} />} tone="brand" detail={data.visitorsToday[0]?.visitor_name ?? "No guests today"} onClick={() => window.location.assign("/visitors")} />
+      <KpiCard className="stat-card" label="Upcoming bookings" value={data.upcomingBookings.length} icon={<CalendarClock size={18} />} detail={next?.room?.name ?? "Your calendar is clear"} onClick={() => window.location.assign("/my-bookings")} />
+      <KpiCard className="stat-card" label="Open complaints" value={data.openIssues.length} icon={<Wrench size={18} />} tone="warning" detail="Tap to view issue updates" onClick={() => window.location.assign("/issues")} />
+      <KpiCard className="stat-card" label="Unread announcements" value={data.unreadAnnouncements} icon={<Bell size={18} />} tone="success" detail="Unread from the Cubicle team" onClick={() => window.location.assign("/announcements")} />
+    </section>
+
+    <Card className="overflow-hidden">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="display text-[24px] font-bold text-ink">Workspace activity</h2>
+          <p className="mt-1 text-sm text-muted">Upcoming bookings and the latest workspace update.</p>
+        </div>
+        <Link href="/announcements" className="text-sm font-semibold text-forest">View announcements</Link>
+      </div>
+
+      {activityRows.length ? <AppTable className="mt-5 min-w-[760px]">
+        <thead><tr><th>Date</th><th>Type</th><th>Details</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
+        <tbody>{activityRows.map((row) => <tr key={`${row.type}-${row.id}`}>
+          <td><div className="leading-none"><span className="block font-semibold leading-4 text-ink">{formatDate(row.date)}</span>{row.type === "Booking" && <span className="mt-0 block text-xs leading-4 text-ink">{new Date(row.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}</div></td>
+          <td><span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${row.type === "Announcement" ? "bg-red/10 text-red" : "bg-sage-pale text-forest"}`}>{row.type}</span></td>
+          <td><div className="max-w-[420px]">{row.type === "Announcement" ? <button type="button" onClick={() => setSelectedAnnouncement(data.latestAnnouncement)} className="block max-w-full text-left"><p className="mb-0 truncate font-bold leading-4 text-ink">{row.title}</p><p className="mb-0 mt-0 truncate text-xs leading-4 text-muted">{row.detail}</p></button> : <><p className="mb-0 truncate font-bold leading-4 text-ink">{row.title}</p><p className="mb-0 mt-0 truncate text-xs leading-4 text-muted">{row.detail}</p></>}</div></td>
+          <td>{row.type === "Booking" ? <StatusBadge status={row.status} solid /> : <span className="inline-flex rounded-full bg-red/10 px-2.5 py-1 text-[11px] font-bold text-red">New</span>}</td>
+          <td><div className="flex justify-end">{row.type === "Announcement" ? <button type="button" onClick={() => setSelectedAnnouncement(data.latestAnnouncement)} className="flex h-9 w-9 items-center justify-center rounded-xl bg-red/10 text-red" aria-label="Read announcement"><Eye size={15} /></button> : <Link href={row.href} className="flex h-9 w-9 items-center justify-center rounded-xl bg-sage-pale text-forest" aria-label="View booking"><ArrowUpRight size={15} /></Link>}</div></td>
+        </tr>)}</tbody>
+      </AppTable> : <div className="mt-5"><EmptyState title="No workspace activity" body="Upcoming bookings and announcements will appear here." /></div>}
+    </Card>
+
+    <Modal open={Boolean(selectedAnnouncement)} title={selectedAnnouncement?.title ?? "Announcement"} onClose={() => setSelectedAnnouncement(null)} size="md">
+      {selectedAnnouncement && <div className="space-y-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex rounded-full bg-red/10 px-2.5 py-1 text-[11px] font-bold capitalize text-red">{selectedAnnouncement.category}</span>
+          {selectedAnnouncement.is_pinned && <span className="inline-flex rounded-full bg-amber/15 px-2.5 py-1 text-[11px] font-bold text-amber">Pinned</span>}
+        </div>
+        <p className="text-sm leading-7 text-muted">{selectedAnnouncement.body}</p>
+        <p className="text-xs text-muted">{selectedAnnouncement.published_at ? formatDate(selectedAnnouncement.published_at) : "Recently"}</p>
+      </div>}
+    </Modal>
+  </motion.div>;
 }
-
-function QuickAction({ href, icon: Icon, title, body }: { href: string; icon: React.ElementType; title: string; body: string }) { return <Link href={href} className="glass-surface group flex min-h-[104px] items-start gap-3 rounded-[22px] p-4 transition hover:-translate-y-0.5"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sage-pale text-forest"><Icon size={18} /></span><span><span className="block text-sm font-bold text-ink">{title}</span><span className="mt-1 block text-xs leading-5 text-muted">{body}</span><span className="mt-2 block text-xs font-semibold text-forest opacity-0 transition group-hover:opacity-100">Open <ArrowRight size={13} className="ml-1 inline" /></span></span></Link>; }

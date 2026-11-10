@@ -1,21 +1,109 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Camera, Save, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { Check, Save } from "lucide-react";
+import { toast } from "@/lib/toast";
 import { useProfile, useUpdateProfile } from "@/lib/queries";
-import { Button, Card, Field, PageHeader, SolidCard } from "@/components/ui";
+import { Button, Card, Field } from "@/components/ui";
+
+function initials(value: string) {
+  return value.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+}
+
+function SettingRow({ label, value, children }: { label: string; value?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p className="text-xs font-medium text-forest/70 dark:text-white/65">{label}</p>
+        {value && <p className="mt-1 text-sm font-semibold text-ink">{value}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+const infoCardClass = "!bg-sage text-ink";
+const profileInputClassName = "profile-input floating-input w-full min-h-11 rounded-xl border-0 bg-transparent px-3.5 py-3 text-sm text-ink placeholder:text-muted/70";
 
 export function MemberProfilePage() {
   const { data: profile } = useProfile();
   const update = useUpdateProfile();
-  const [editing, setEditing] = useState(false);
   const [name, setName] = useState("Ahmed Khan");
   const [phone, setPhone] = useState("+92 300 1234567");
-  const [company, setCompany] = useState("Northstar Studio");
-  const [photo, setPhoto] = useState<string | null>(null);
-  useEffect(() => { if (profile) { setName(profile.full_name); setPhone(profile.phone ?? ""); setCompany(profile.company_name ?? ""); setPhoto(profile.avatar_url); } }, [profile]);
-  const upload = (event: React.ChangeEvent<HTMLInputElement>) => { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { setPhoto(typeof reader.result === "string" ? reader.result : null); toast.success("Profile photo selected"); }; reader.readAsDataURL(file); };
-  const save = async (event: React.FormEvent) => { event.preventDefault(); if (name.trim().length < 2) { toast.error("Enter your full name"); return; } try { await update.mutateAsync({ id: profile?.id ?? "member-ahmed", full_name: name.trim(), phone: phone.trim() || null, company_name: company.trim() || null, avatar_url: photo }); setEditing(false); toast.success("Profile saved successfully"); } catch { toast.error("We could not save your profile"); } };
-  return <div><PageHeader title="Profile" description="Keep your member details current for reception and billing." /><Card><div className="flex flex-col gap-5 sm:flex-row sm:items-center"><div className="relative"><span className="flex h-24 w-24 overflow-hidden items-center justify-center rounded-[28px] bg-sage-pale text-2xl font-bold text-forest">{photo ? <img src={photo} alt="Profile" className="h-full w-full object-cover" /> : name.split(" ").map((part) => part[0]).join("").slice(0, 2)}</span><label className="absolute -bottom-2 -right-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-forest text-white shadow-sm" aria-label="Upload profile photo"><Camera size={16} /><input type="file" accept="image/*" className="sr-only" onChange={upload} /></label></div><div><h2 className="display text-[28px] font-bold text-ink">{name}</h2><p className="mt-1 text-sm text-muted">{company || "Your company"} · {profile?.office_label ?? "Office 7 · 7-person"}</p><div className="mt-3 flex gap-2">{photo && <Button variant="ghost" type="button" onClick={() => { setPhoto(null); toast.success("Profile photo removed"); }}><Trash2 size={15} className="mr-2" />Remove photo</Button>}<Button variant="secondary" type="button" onClick={() => setEditing((value) => !value)}>{editing ? "Close edit" : "Edit profile"}</Button></div></div></div></Card><div className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_.9fr]"><Card><h2 className="display text-[24px] font-bold text-ink">Personal information</h2><p className="mt-1 text-sm text-muted">Only your personal details can be changed here.</p><form className="mt-6 space-y-4" onSubmit={save}><div className="grid gap-4 sm:grid-cols-2"><Field label="Full name" value={name} onChange={(event) => setName(event.target.value)} disabled={!editing} /><Field label="Email" value={profile?.email ?? "ahmed@thecubicle.pk"} disabled /><Field label="Phone number" value={phone} onChange={(event) => setPhone(event.target.value)} disabled={!editing} /><Field label="Company name" value={company} onChange={(event) => setCompany(event.target.value)} disabled={!editing} /></div>{editing && <div className="flex justify-end"><Button disabled={update.isPending}><Save size={16} className="mr-2" />{update.isPending ? "Saving…" : "Save profile"}</Button></div>}</form></Card><Card><h2 className="display text-[24px] font-bold text-ink">Membership details</h2><p className="mt-1 text-sm text-muted">Managed by The Cubicle.</p><div className="mt-6 grid gap-4"><SolidCard><p className="text-sm text-muted">Membership type</p><p className="mt-2 font-bold text-ink">Private office</p></SolidCard><SolidCard><p className="text-sm text-muted">Office or workspace</p><p className="mt-2 font-bold text-ink">{profile?.office_label ?? "Office 7 · 7-person"}</p></SolidCard><SolidCard><p className="text-sm text-muted">Member since</p><p className="mt-2 font-bold text-ink">January 2026</p></SolidCard><SolidCard><p className="text-sm text-muted">Membership status</p><p className="mt-2 font-bold text-forest">Active</p></SolidCard></div></Card></div></div>;
+
+  useEffect(() => {
+    if (!profile) return;
+    setName(profile.full_name);
+    setPhone(profile.phone ?? "");
+  }, [profile]);
+
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (name.trim().length < 2) {
+      toast.error("Enter your full name");
+      return;
+    }
+    try {
+      await update.mutateAsync({
+        id: profile?.id ?? "member-ahmed",
+        full_name: name.trim(),
+        phone: phone.trim() || null,
+        company_name: profile?.company_name ?? null,
+        avatar_url: profile?.avatar_url ?? null,
+      });
+      toast.success("Profile settings updated");
+    } catch {
+      toast.error("We could not save your profile");
+    }
+  };
+
+  const hasChanges = name !== (profile?.full_name ?? "Ahmed Khan")
+    || phone !== (profile?.phone ?? "");
+
+  return (
+    <div className="mx-0 w-full max-w-6xl">
+      <div className="mb-8">
+        <h1 className="display text-[32px] font-extrabold leading-tight text-ink sm:text-[40px]">Profile settings</h1>
+      </div>
+
+      <div className="mb-8 flex items-center gap-3">
+        <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-sage-pale text-sm font-extrabold text-forest">
+          {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" /> : initials(name)}
+        </span>
+        <div className="-space-y-0.5">
+          <p className="text-sm font-bold leading-tight text-ink">{name}</p>
+          <p className="text-xs leading-tight text-muted">{profile?.email ?? "ahmed@thecubicle.pk"}</p>
+        </div>
+      </div>
+
+      <div className="space-y-8">
+        <section>
+          <h2 className="display mb-4 text-xl font-extrabold text-ink">Personal information</h2>
+          <Card className={infoCardClass}>
+            <form className="space-y-5" onSubmit={save}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field className={profileInputClassName} label="Full name" value={name} onChange={(event) => setName(event.target.value)} />
+                <Field className={profileInputClassName} label="Email address" value={profile?.email ?? "ahmed@thecubicle.pk"} disabled />
+                <Field className={profileInputClassName} label="Phone number" value={phone} onChange={(event) => setPhone(event.target.value)} />
+              </div>
+              {hasChanges && <div className="flex justify-end"><Button type="submit" disabled={update.isPending}><Save size={16} className="mr-2" />{update.isPending ? "Saving…" : "Save Changes"}</Button></div>}
+            </form>
+          </Card>
+        </section>
+
+        <section>
+          <h2 className="display mb-4 text-xl font-extrabold text-ink">Membership details</h2>
+          <Card className={infoCardClass}>
+            <SettingRow label="Membership type" value="Private office" />
+            <SettingRow label="Office or workspace" value={profile?.office_label ?? "Office 7 · 7-person"} />
+            <SettingRow label="Member since" value="January 2026" />
+            <SettingRow label="Membership status" value={<span className="inline-flex items-center gap-2 text-forest"><Check size={15} />Active</span>} />
+          </Card>
+        </section>
+
+      </div>
+
+      <p className="mt-8 text-xs text-muted">Your account details are only visible to you and the workspace team.</p>
+    </div>
+  );
 }

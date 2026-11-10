@@ -22,7 +22,7 @@ Without Supabase environment variables the app uses realistic in-memory demo dat
 
 ## Roles and routes
 
-Member routes include `/dashboard`, `/bookings`, `/my-bookings`, `/visitors`, `/issues`, `/invoices`, `/announcements`, `/working-hours`, and `/profile`. Admin routes are under `/admin/*`. In a production deployment, add middleware that validates the Supabase session and redirects based on `profiles.role`.
+Member routes include `/dashboard`, `/bookings`, `/my-bookings`, `/visitors`, `/issues`, `/invoices`, `/announcements`, and `/profile`. Admin routes are under `/admin/*`. In a production deployment, add middleware that validates the Supabase session and redirects based on `profiles.role`.
 
 ## Tests
 

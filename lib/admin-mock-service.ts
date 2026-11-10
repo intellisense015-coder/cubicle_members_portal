@@ -22,6 +22,20 @@ function makeNotification(type: AdminNotification["type"], title: string, descri
   return { id: `notification-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, type, title, description, recipient: "Admin team", record_id: recordId ?? null, read_at: null, created_at: new Date().toISOString() };
 }
 
+function archiveExpiredAnnouncements() {
+  const current = state();
+  let changed = false;
+  current.announcements.forEach((announcement) => {
+    if (!announcement.is_published || !announcement.expires_at) return;
+    const expiry = new Date(`${announcement.expires_at}T23:59:59`).getTime();
+    if (!Number.isNaN(expiry) && expiry < Date.now()) {
+      announcement.is_published = false;
+      changed = true;
+    }
+  });
+  if (changed) persist();
+}
+
 function seedState(): AdminState {
   const sara: AdminMember = { id: "member-sara", full_name: "Sara Ahmed", email: "sara@mosaiclabs.pk", phone: "+92 301 5550102", company_name: "Mosaic Labs", avatar_url: null, role: "member", office_label: "Office 4 · 4-person", join_date: "2026-03-12", membership_plan: "Dedicated office", membership_status: "active", assigned_space: "Office 4", last_active_at: new Date().toISOString() };
   const ahmed: AdminMember = { ...demoProfile, join_date: "2026-01-15", membership_plan: "Private office", membership_status: "active", assigned_space: "Office 7", last_active_at: new Date().toISOString() };
@@ -41,13 +55,6 @@ function seedState(): AdminState {
   return { members, rooms, bookings, schedules, visitors, issues, announcements: copy(seedAnnouncements), invoices, notifications: notificationSeed };
 }
 
-function state(): AdminState {
-  if (memoryState) return memoryState;
-  const stored = readDemoValue<AdminState | null>(STORAGE_KEY, null);
-  memoryState = stored?.members?.length ? stored : seedState();
-  return memoryState;
-}
-
 function syncSharedMemberData(value: AdminState) {
   writeDemoValue("bookings", value.bookings);
   writeDemoValue("visitors", value.visitors);
@@ -56,6 +63,63 @@ function syncSharedMemberData(value: AdminState) {
   writeDemoValue("rooms", value.rooms);
   writeDemoValue("announcements", value.announcements);
   writeDemoValue("profile", value.members[0]);
+}
+
+function mergeSharedMemberBookings() {
+  if (!memoryState) return;
+  const sharedBookings = readDemoValue<Array<Partial<AdminBooking>>>("bookings", []);
+  for (const shared of sharedBookings) {
+    if (!shared.id || !shared.room_id || !shared.user_id || !shared.start_at || !shared.end_at || !shared.purpose || !shared.status) continue;
+    const existing = memoryState.bookings.find((booking) => booking.id === shared.id);
+    const room = memoryState.rooms.find((item) => item.id === shared.room_id);
+    const profile = memoryState.members.find((member) => member.id === shared.user_id);
+    const normalizedStatus = shared.status === "pending" ? "confirmed" : shared.status;
+    if (existing) {
+      Object.assign(existing, shared, { status: normalizedStatus, room: shared.room ?? room, profile: shared.profile ?? profile });
+    } else {
+      memoryState.bookings.push({ ...shared, status: normalizedStatus, room, profile, created_at: shared.created_at ?? new Date().toISOString(), admin_note: shared.admin_note ?? null, rejection_reason: shared.rejection_reason ?? null } as AdminBooking);
+    }
+  }
+}
+
+function mergeSharedMemberVisitors() {
+  if (!memoryState) return;
+  const sharedVisitors = readDemoValue<Array<Partial<AdminVisitor>>>("visitors", []);
+  for (const shared of sharedVisitors) {
+    if (!shared.id || !shared.user_id || !shared.visitor_name || !shared.visit_date || !shared.arrival_time || !shared.status) continue;
+    const existing = memoryState.visitors.find((visitor) => visitor.id === shared.id);
+    const profile = memoryState.members.find((member) => member.id === shared.user_id);
+    if (existing) {
+      Object.assign(existing, shared, {
+        profile: shared.profile ?? profile,
+        checked_in_at: shared.status === "checked_in" ? existing.checked_in_at ?? new Date().toISOString() : existing.checked_in_at,
+        checked_out_at: shared.status === "checked_out" ? existing.checked_out_at ?? new Date().toISOString() : existing.checked_out_at,
+      });
+    } else {
+      memoryState.visitors.push({
+        ...shared,
+        profile,
+        checked_in_at: shared.status === "checked_in" ? new Date().toISOString() : null,
+        checked_out_at: shared.status === "checked_out" ? new Date().toISOString() : null,
+      } as AdminVisitor);
+    }
+  }
+}
+
+function state(): AdminState {
+  if (memoryState) {
+    mergeSharedMemberBookings();
+    mergeSharedMemberVisitors();
+    return memoryState;
+  }
+  const stored = readDemoValue<AdminState | null>(STORAGE_KEY, null);
+  memoryState = stored?.members?.length ? stored : seedState();
+  memoryState.bookings.forEach((booking) => {
+    if (booking.status === "pending") booking.status = "confirmed";
+  });
+  mergeSharedMemberBookings();
+  mergeSharedMemberVisitors();
+  return memoryState;
 }
 
 function persist() {
@@ -69,14 +133,14 @@ async function settle<T>(value: T): Promise<T> {
   return copy(value);
 }
 
-export async function getAdminState() { return settle(state()); }
+export async function getAdminState() { archiveExpiredAnnouncements(); return settle(state()); }
 export async function listAdminMembers() { return settle(state().members); }
 export async function listAdminRooms() { return settle(state().rooms); }
 export async function listAdminBookings() { return settle(state().bookings); }
 export async function listAdminSchedules() { return settle(state().schedules); }
 export async function listAdminVisitors() { return settle(state().visitors); }
 export async function listAdminIssues() { return settle(state().issues); }
-export async function listAdminAnnouncements() { return settle(state().announcements); }
+export async function listAdminAnnouncements() { archiveExpiredAnnouncements(); return settle(state().announcements); }
 export async function listAdminInvoices() { return settle(state().invoices); }
 export async function listAdminNotifications() { return settle(state().notifications); }
 
@@ -106,7 +170,7 @@ export async function updateMemberStatus(id: string, membershipStatus: MemberAcc
 }
 
 export async function createAdminRoom(input: CreateRoomInput) {
-  const room: AdminRoom = { id: `room-${Date.now()}`, name: input.name, type: input.type, capacity: input.capacity, floor: input.floor, open_time: input.open_time, close_time: input.close_time, max_duration_minutes: 120, description: input.description || null, is_active: input.is_active, amenities: ["Display", "Whiteboard"], image_url: null, rules: { min_duration_minutes: 30, max_duration_minutes: 120, lead_time_hours: 1, advance_days: 30, approval_required: false } };
+  const room: AdminRoom = { id: `room-${Date.now()}`, name: input.name, type: input.type, capacity: input.capacity, floor: input.floor, open_time: input.open_time, close_time: input.close_time, max_duration_minutes: 120, description: input.description || null, is_active: input.is_active, amenities: ["Display", "Whiteboard"], image_url: input.image_url ?? null, rules: { min_duration_minutes: 30, max_duration_minutes: 120, lead_time_hours: 1, advance_days: 30, approval_required: false } };
   state().rooms.push(room);
   persist();
   return settle(room);
@@ -165,15 +229,15 @@ export async function updateAdminIssue(id: string, status: AdminIssueStatus, not
   return settle(issue);
 }
 
-export async function createAdminAnnouncement(input: Pick<Announcement, "title" | "body" | "category"> & { is_published: boolean }) {
-  const announcement: Announcement = { id: `announcement-${Date.now()}`, title: input.title, body: input.body, category: input.category, is_published: input.is_published, is_pinned: false, published_at: input.is_published ? new Date().toISOString() : null, created_at: new Date().toISOString() };
+export async function createAdminAnnouncement(input: Pick<Announcement, "title" | "body" | "category" | "expires_at"> & { is_published: boolean }) {
+  const announcement: Announcement = { id: `announcement-${Date.now()}`, title: input.title, body: input.body, category: input.category, is_published: input.is_published, is_pinned: false, published_at: input.is_published ? new Date().toISOString() : null, expires_at: input.expires_at || null, created_at: new Date().toISOString() };
   state().announcements.unshift(announcement);
   state().notifications.unshift(makeNotification("announcement", input.is_published ? "Announcement published" : "Announcement saved as draft", announcement.title, announcement.id));
   persist();
   return settle(announcement);
 }
 
-export async function updateAdminAnnouncement(id: string, changes: Partial<Pick<Announcement, "is_published" | "is_pinned" | "title" | "body" | "category">>) {
+export async function updateAdminAnnouncement(id: string, changes: Partial<Pick<Announcement, "is_published" | "is_pinned" | "title" | "body" | "category" | "expires_at">>) {
   const announcement = state().announcements.find((item) => item.id === id);
   if (!announcement) throw new Error("Announcement not found");
   Object.assign(announcement, changes);
@@ -191,13 +255,12 @@ export async function createAdminInvoice(input: CreateInvoiceInput) {
   return settle(invoice);
 }
 
-export async function verifyAdminInvoice(id: string, paymentMethod: string, reference: string) {
+export async function verifyAdminInvoice(id: string, paymentMethod: string) {
   const invoice = state().invoices.find((item) => item.id === id);
   if (!invoice) throw new Error("Invoice not found");
   invoice.status = "paid";
   invoice.member_payment_status = "paid";
   invoice.payment_method = paymentMethod;
-  invoice.payment_reference = reference;
   invoice.paid_at = new Date().toISOString();
   state().notifications.unshift(makeNotification("invoice", "Payment verified", `${invoice.invoice_number} was marked paid.`, id));
   persist();
