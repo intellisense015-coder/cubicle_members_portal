@@ -1,9 +1,10 @@
 "use client";
 
-import { announcements as seedAnnouncements, bookings as seedBookings, demoProfile, invoices as seedInvoices, issues as seedIssues, rooms as seedRooms, schedule as seedSchedule, visitors as seedVisitors } from "./demo-data";
+import { announcements as seedAnnouncements, bookings as seedBookings, demoProfile, invoices as seedInvoices, issues as seedIssues, reviews as seedReviews, rooms as seedRooms, schedule as seedSchedule, visitors as seedVisitors } from "./demo-data";
+import { setDemoMemberPortalAccess } from "./demo-auth";
 import { readDemoValue, writeDemoValue } from "./demo-storage";
 import type { Announcement, BookingStatus, IssueStatus } from "./types";
-import type { AdminBooking, AdminIssue, AdminIssueStatus, AdminInvoice, AdminMember, AdminNotification, AdminRoom, AdminSchedule, AdminState, AdminVisitor, CreateInvoiceInput, CreateMemberInput, CreateRoomInput, MemberAccountStatus } from "./admin-types";
+import type { AdminAuditLog, AdminBooking, AdminIssue, AdminIssueStatus, AdminInvoice, AdminMember, AdminNotification, AdminReview, AdminRoom, AdminSchedule, AdminState, AdminVisitor, CreateInvoiceInput, CreateMemberInput, CreateRoomInput, MemberAccountStatus, PortalAccessStatus } from "./admin-types";
 
 const STORAGE_KEY = "admin-state";
 let memoryState: AdminState | null = null;
@@ -22,6 +23,10 @@ function makeNotification(type: AdminNotification["type"], title: string, descri
   return { id: `notification-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, type, title, description, recipient: "Admin team", record_id: recordId ?? null, read_at: null, created_at: new Date().toISOString() };
 }
 
+function makeAudit(action: string, entityType: string, entityId: string | null, metadata: Record<string, unknown>, actorName = "Admin team"): AdminAuditLog {
+  return { id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, actor_id: "admin-demo", actor_name: actorName, action, entity_type: entityType, entity_id: entityId, metadata, created_at: new Date().toISOString() };
+}
+
 function archiveExpiredAnnouncements() {
   const current = state();
   let changed = false;
@@ -37,8 +42,8 @@ function archiveExpiredAnnouncements() {
 }
 
 function seedState(): AdminState {
-  const sara: AdminMember = { id: "member-sara", full_name: "Sara Ahmed", email: "sara@mosaiclabs.pk", phone: "+92 301 5550102", company_name: "Mosaic Labs", avatar_url: null, role: "member", office_label: "Office 4 · 4-person", join_date: "2026-03-12", membership_plan: "Dedicated office", membership_status: "active", assigned_space: "Office 4", last_active_at: new Date().toISOString() };
-  const ahmed: AdminMember = { ...demoProfile, join_date: "2026-01-15", membership_plan: "Private office", membership_status: "active", assigned_space: "Office 7", last_active_at: new Date().toISOString() };
+  const sara: AdminMember = { id: "member-sara", full_name: "Sara Ahmed", email: "sara@mosaiclabs.pk", phone: "+92 301 5550102", company_name: "Mosaic Labs", avatar_url: null, role: "member", office_label: "Office 4 · 4-person", join_date: "2026-03-12", membership_plan: "Dedicated office", membership_status: "active", portal_access_status: "open", assigned_space: "Office 4", last_active_at: new Date().toISOString() };
+  const ahmed: AdminMember = { ...demoProfile, join_date: "2026-01-15", membership_plan: "Private office", membership_status: "active", portal_access_status: "open", assigned_space: "Office 7", last_active_at: new Date().toISOString() };
   const members = [ahmed, sara];
   const rooms: AdminRoom[] = seedRooms.map((room, index) => ({ ...room, type: index < 2 ? "Huddle room" : "Meeting room", amenities: ["Display", "Whiteboard", index % 2 ? "Natural light" : "Video calls"], image_url: null, rules: { min_duration_minutes: 30, max_duration_minutes: room.max_duration_minutes, lead_time_hours: 1, advance_days: 30, approval_required: room.name.includes("Meeting") } }));
   const bookings: AdminBooking[] = seedBookings.map((booking, index) => ({ ...booking, profile: ahmed, created_at: isoDaysAgo(index + 1), admin_note: null, rejection_reason: null }));
@@ -52,7 +57,8 @@ function seedState(): AdminState {
     makeNotification("invoice", "Payment status update", "A member marked an invoice as paid and is waiting for verification.", "invoice-1"),
   ];
   notificationSeed[1].read_at = isoDaysAgo(0);
-  return { members, rooms, bookings, schedules, visitors, issues, announcements: copy(seedAnnouncements), invoices, notifications: notificationSeed };
+  const reviews: AdminReview[] = seedReviews.map((review) => ({ ...review, profile: ahmed, reviewed_at: review.status === "published" ? review.created_at : null, admin_note: null }));
+  return { members, rooms, bookings, schedules, visitors, issues, announcements: copy(seedAnnouncements), invoices, notifications: notificationSeed, reviews, audit_logs: [] };
 }
 
 function syncSharedMemberData(value: AdminState) {
@@ -114,6 +120,12 @@ function state(): AdminState {
   }
   const stored = readDemoValue<AdminState | null>(STORAGE_KEY, null);
   memoryState = stored?.members?.length ? stored : seedState();
+  if (!memoryState.reviews) {
+    const defaultMember = memoryState.members.find((member) => member.id === demoProfile.id);
+    memoryState.reviews = seedReviews.map((review) => ({ ...review, profile: defaultMember, reviewed_at: review.status === "published" ? review.created_at : null, admin_note: null }));
+  }
+  memoryState.audit_logs ??= [];
+  memoryState.members.forEach((member) => { member.portal_access_status ??= member.membership_status === "active" ? "open" : member.membership_status; });
   memoryState.bookings.forEach((booking) => {
     if (booking.status === "pending") booking.status = "confirmed";
   });
@@ -143,9 +155,11 @@ export async function listAdminIssues() { return settle(state().issues); }
 export async function listAdminAnnouncements() { archiveExpiredAnnouncements(); return settle(state().announcements); }
 export async function listAdminInvoices() { return settle(state().invoices); }
 export async function listAdminNotifications() { return settle(state().notifications); }
+export async function listAdminReviews() { return settle(state().reviews); }
+export async function listAdminAuditLogs() { return settle(state().audit_logs); }
 
 export async function createAdminMember(input: CreateMemberInput) {
-  const member: AdminMember = { id: `member-${Date.now()}`, full_name: input.full_name, email: input.email, phone: input.phone || null, company_name: input.company_name || null, avatar_url: null, role: "member", office_label: input.assigned_space, join_date: input.join_date, membership_plan: input.membership_plan, membership_status: input.membership_status, assigned_space: input.assigned_space, last_active_at: new Date().toISOString() };
+  const member: AdminMember = { id: `member-${Date.now()}`, full_name: input.full_name, email: input.email, phone: input.phone || null, company_name: input.company_name || null, avatar_url: null, role: "member", office_label: input.assigned_space, join_date: input.join_date, membership_plan: input.membership_plan, membership_status: input.membership_status, portal_access_status: input.membership_status === "active" ? "open" : input.membership_status, assigned_space: input.assigned_space, last_active_at: new Date().toISOString() };
   state().members.unshift(member);
   state().notifications.unshift(makeNotification("system", "New member added", `${member.full_name} was added to the member directory.`, member.id));
   persist();
@@ -164,9 +178,54 @@ export async function updateMemberStatus(id: string, membershipStatus: MemberAcc
   const member = state().members.find((item) => item.id === id);
   if (!member) throw new Error("Member not found");
   member.membership_status = membershipStatus;
+  member.portal_access_status = membershipStatus === "active" ? "open" : membershipStatus;
+  if (id === demoProfile.id) setDemoMemberPortalAccess(member.portal_access_status);
+  state().audit_logs.unshift(makeAudit(`member.${membershipStatus}`, "member", id, { membership_status: membershipStatus, portal_access_status: member.portal_access_status }, "Admin demo"));
   state().notifications.unshift(makeNotification("system", `Member ${membershipStatus}`, `${member.full_name} is now ${membershipStatus}.`, id));
   persist();
   return settle(member);
+}
+
+export async function updateMemberPortalAccess(id: string, accessStatus: PortalAccessStatus, reviewId?: string) {
+  const member = state().members.find((item) => item.id === id);
+  if (!member) throw new Error("Member not found");
+  if (accessStatus === "open" && reviewId) {
+    const review = state().reviews.find((item) => item.id === reviewId && item.user_id === id);
+    if (!review) throw new Error("The selected review does not belong to this member.");
+    review.status = "published";
+    review.reviewed_at = new Date().toISOString();
+  }
+  member.portal_access_status = accessStatus;
+  if (id === demoProfile.id) setDemoMemberPortalAccess(accessStatus);
+  state().audit_logs.unshift(makeAudit(`member.portal_${accessStatus}`, "member_portal_access", id, { access_status: accessStatus, review_id: reviewId ?? null }, "Admin demo"));
+  state().notifications.unshift(makeNotification("system", "Member portal access updated", `${member.full_name}'s portal is now ${accessStatus.replaceAll("_", " ")}.`, id));
+  persist();
+  return settle(member);
+}
+
+export async function submitDemoMemberReview(input: { rating: number; title: string; body: string; category: string }) {
+  const currentPeriod = new Date().toISOString().slice(0, 7);
+  const duplicate = state().reviews.find((review) => review.user_id === demoProfile.id && review.created_at.slice(0, 7) === currentPeriod);
+  if (duplicate) throw new Error("A review for this month has already been submitted.");
+  const review: AdminReview = { id: `review-${Date.now()}`, user_id: demoProfile.id, rating: input.rating, title: input.title, body: input.body, category: input.category, status: "pending", created_at: new Date().toISOString(), profile: state().members.find((member) => member.id === demoProfile.id), reviewed_at: null, admin_note: null };
+  state().reviews.unshift(review);
+  const member = state().members.find((item) => item.id === demoProfile.id);
+  if (member) member.portal_access_status = "review_pending";
+  state().audit_logs.unshift(makeAudit("review.submitted", "member_review", review.id, { member_id: demoProfile.id, period: currentPeriod }, "Member demo"));
+  setDemoMemberPortalAccess("review_pending");
+  persist();
+  return settle(review);
+}
+
+export async function moderateAdminReview(id: string, status: "pending" | "published", adminNote = "") {
+  const review = state().reviews.find((item) => item.id === id);
+  if (!review) throw new Error("Review not found");
+  review.status = status;
+  review.admin_note = adminNote || review.admin_note || null;
+  review.reviewed_at = status === "published" ? new Date().toISOString() : review.reviewed_at ?? null;
+  state().audit_logs.unshift(makeAudit(`review.${status}`, "member_review", id, { status, admin_note: adminNote || null }, "Admin demo"));
+  persist();
+  return settle(review);
 }
 
 export async function createAdminRoom(input: CreateRoomInput) {

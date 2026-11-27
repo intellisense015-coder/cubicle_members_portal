@@ -1,1 +1,3 @@
-import { MyBookingsPage } from "@/components/member-pages"; export default MyBookingsPage;
+import { CombinedBookingsPage } from "@/components/combined-bookings-page";
+
+export default CombinedBookingsPage;

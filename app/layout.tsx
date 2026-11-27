@@ -7,7 +7,7 @@ import { Providers } from "@/components/providers";
 const themeInitScript = `(() => {
   try {
     const saved = window.localStorage.getItem("cubicle-theme") || window.sessionStorage.getItem("cubicle-theme");
-    const dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const dark = saved ? saved === "dark" : true;
     document.documentElement.classList.toggle("dark", dark);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
   } catch {}

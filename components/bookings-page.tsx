@@ -8,13 +8,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/lib/toast";
 import { bookingSchema } from "@/lib/validations";
 import { todayIso } from "@/lib/utils";
-import { useBookings, useCreateBooking, useRooms } from "@/lib/queries";
+import { useCreateBooking, useRooms } from "@/lib/queries";
+import { getUserError, reportClientError } from "@/lib/user-errors";
 import { Button, Card, Drawer, EmptyState, Field, PageHeader, SelectField, SkeletonLoader } from "@/components/ui";
 import type { Booking } from "@/lib/types";
 
 export function MemberBookingsPage() {
   const { data: rooms = [], isLoading } = useRooms();
-  const { data: existing = [] } = useBookings();
   const create = useCreateBooking();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(1);
@@ -24,10 +24,9 @@ export function MemberBookingsPage() {
 
   const chooseRoom = (id: string) => { setSelectedRoom(id); form.setValue("roomId", id); setStep(2); setOpen(true); };
   const submit = form.handleSubmit(async (value) => {
-    const overlap = existing.some((booking) => booking.room_id === value.roomId && ["pending", "confirmed"].includes(booking.status) && `${value.date}T${value.startTime}` < booking.end_at && `${value.date}T${value.endTime}` > booking.start_at);
-    if (overlap) { form.setError("startTime", { message: "That time is already taken. Try another slot." }); setStep(2); return; }
-    const booking: Booking = { id: `booking-${Date.now()}`, room_id: value.roomId, user_id: "member-ahmed", start_at: `${value.date}T${value.startTime}:00`, end_at: `${value.date}T${value.endTime}:00`, purpose: value.purpose, notes: value.notes || null, status: "confirmed", room: rooms.find((room) => room.id === value.roomId) };
-    try { await create.mutateAsync(booking); } catch (error) { form.setError("startTime", { message: error instanceof Error ? error.message : "That time is already taken. Try another slot." }); setStep(2); return; }
+    const clientRequestId = crypto.randomUUID();
+    const booking: Booking = { id: clientRequestId, client_request_id: clientRequestId, room_id: value.roomId, user_id: "", start_at: new Date(`${value.date}T${value.startTime}:00`).toISOString(), end_at: new Date(`${value.date}T${value.endTime}:00`).toISOString(), purpose: value.purpose, notes: value.notes || null, status: "pending", room: rooms.find((room) => room.id === value.roomId) };
+    try { await create.mutateAsync(booking); } catch (error) { reportClientError("booking-create", error); form.setError("startTime", { message: getUserError(error, "That time is no longer available. Please choose another slot.") }); setStep(2); return; }
     setConfirmation(booking); setOpen(false); setStep(1); form.reset({ roomId: "", date: todayIso(), startTime: "10:00", endTime: "11:00", purpose: "", notes: "" }); toast.success("Booking created successfully");
   });
 

@@ -6,6 +6,8 @@ import { Check, LockKeyhole, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui";
 import { acceptDemoAdminInvite, getDemoAdminInvite, type DemoAdminInvite } from "@/lib/admin-invitations";
 import { toast } from "@/lib/toast";
+import { createClient } from "@/lib/supabase/client";
+import { demoMode } from "@/lib/config";
 
 export default function AdminInvitePage() {
   const [invite, setInvite] = useState<DemoAdminInvite | null>(null);
@@ -13,7 +15,13 @@ export default function AdminInvitePage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
 
-  useEffect(() => setInvite(getDemoAdminInvite()), []);
+  useEffect(() => {
+    if (demoMode) { setInvite(getDemoAdminInvite()); return; }
+    void createClient().auth.getUser().then(({ data }) => {
+      if (!data.user) return;
+      setInvite({ id: data.user.id, full_name: String(data.user.user_metadata?.full_name ?? "Administrator"), email: data.user.email ?? "", access: {} as DemoAdminInvite["access"], permissions: {} as DemoAdminInvite["permissions"], status: "pending", created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), password_set_at: null });
+    });
+  }, []);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -21,7 +29,17 @@ export default function AdminInvitePage() {
     if (!invite || new Date(invite.expires_at).getTime() < Date.now()) return setError("This invitation has expired. Ask the workspace administrator to send a new one.");
     if (password.length < 8) return setError("Use at least eight characters for your password.");
     if (password !== confirmPassword) return setError("Passwords do not match.");
-    if (!acceptDemoAdminInvite()) return setError("This invitation is no longer available.");
+    if (demoMode) {
+      if (!acceptDemoAdminInvite()) return setError("This invitation is no longer available.");
+    } else {
+      void createClient().auth.updateUser({ password }).then(async ({ error: updateError }) => {
+        if (updateError) { setError("This invitation is no longer available."); return; }
+        await createClient().auth.signOut();
+        toast.success("Password set. Continue to sign in.");
+        window.location.replace("/admin/login");
+      });
+      return;
+    }
     toast.success("Password set. Continue to sign in.");
     window.location.replace("/admin/login");
   };

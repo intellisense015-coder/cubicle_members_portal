@@ -7,6 +7,7 @@ import { Button, Card, EmptyState, Field, Modal, StatusBadge } from "@/component
 import { AppTable } from "@/components/ui/app-table";
 import { ADMIN_ACCESS_AREAS, ADMIN_ACCESS_LABELS, createDemoAdminInvite, getDemoAdminInvites, updateDemoAdminInvitePermissions, type AdminAccessArea, type AdminAccessLevel, type DemoAdminInvite } from "@/lib/admin-invitations";
 import { formatDate } from "@/lib/utils";
+import { demoMode } from "@/lib/config";
 
 const areaGroups: Array<{ title: string; areas: AdminAccessArea[] }> = [
   { title: "Workspace overview", areas: ["overview"] },
@@ -70,14 +71,20 @@ export default function AdminEmployeeAccess() {
     toast.success("Employee access updated");
   };
 
-  const inviteEmployee = (event: FormEvent<HTMLFormElement>) => {
+  const inviteEmployee = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const fullName = String(form.get("full_name") ?? "").trim();
     const email = String(form.get("email") ?? "").trim().toLowerCase();
     if (!fullName || !email.includes("@")) { toast.error("Add the employee name and a valid email address."); return; }
-    createDemoAdminInvite({ full_name: fullName, email, access: emptyAccess() });
-    setEmployees(getDemoAdminInvites());
+    if (demoMode) {
+      createDemoAdminInvite({ full_name: fullName, email, access: emptyAccess() });
+      setEmployees(getDemoAdminInvites());
+    } else {
+      const response = await fetch("/api/admin/invite", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: fullName, email }) });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) { toast.error(result.error ?? "The invitation could not be sent."); return; }
+    }
     setInviteOpen(false);
     event.currentTarget.reset();
     toast.success(`Invitation sent to ${email}`);

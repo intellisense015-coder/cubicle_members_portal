@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Save } from "lucide-react";
-import { toast } from "@/lib/toast";
-import { useProfile, useUpdateProfile } from "@/lib/queries";
-import { Button, Card, Field } from "@/components/ui";
+import { Check } from "lucide-react";
+import { useProfile } from "@/lib/queries";
+import { Card, Field } from "@/components/ui";
 
 function initials(value: string) {
   return value.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
@@ -27,38 +26,14 @@ const profileInputClassName = "profile-input floating-input w-full min-h-11 roun
 
 export function MemberProfilePage() {
   const { data: profile } = useProfile();
-  const update = useUpdateProfile();
-  const [name, setName] = useState("Ahmed Khan");
-  const [phone, setPhone] = useState("+92 300 1234567");
+  const [name, setName] = useState("Member");
+  const [phone, setPhone] = useState("");
 
   useEffect(() => {
     if (!profile) return;
     setName(profile.full_name);
     setPhone(profile.phone ?? "");
   }, [profile]);
-
-  const save = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (name.trim().length < 2) {
-      toast.error("Enter your full name");
-      return;
-    }
-    try {
-      await update.mutateAsync({
-        id: profile?.id ?? "member-ahmed",
-        full_name: name.trim(),
-        phone: phone.trim() || null,
-        company_name: profile?.company_name ?? null,
-        avatar_url: profile?.avatar_url ?? null,
-      });
-      toast.success("Profile settings updated");
-    } catch {
-      toast.error("We could not save your profile");
-    }
-  };
-
-  const hasChanges = name !== (profile?.full_name ?? "Ahmed Khan")
-    || phone !== (profile?.phone ?? "");
 
   return (
     <div className="mx-0 w-full max-w-6xl">
@@ -72,7 +47,7 @@ export function MemberProfilePage() {
         </span>
         <div className="-space-y-0.5">
           <p className="text-sm font-bold leading-tight text-ink">{name}</p>
-          <p className="text-xs leading-tight text-muted">{profile?.email ?? "ahmed@thecubicle.pk"}</p>
+          <p className="text-xs leading-tight text-muted">{profile?.email ?? "—"}</p>
         </div>
       </div>
 
@@ -80,14 +55,14 @@ export function MemberProfilePage() {
         <section>
           <h2 className="display mb-4 text-xl font-extrabold text-ink">Personal information</h2>
           <Card className={infoCardClass}>
-            <form className="space-y-5" onSubmit={save}>
+            <div className="space-y-5">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field className={profileInputClassName} label="Full name" value={name} onChange={(event) => setName(event.target.value)} />
-                <Field className={profileInputClassName} label="Email address" value={profile?.email ?? "ahmed@thecubicle.pk"} disabled />
-                <Field className={profileInputClassName} label="Phone number" value={phone} onChange={(event) => setPhone(event.target.value)} />
+                <Field className={profileInputClassName} label="Full name" value={name} disabled />
+                <Field className={profileInputClassName} label="Email address" value={profile?.email ?? "—"} disabled />
+                <Field className={profileInputClassName} label="Phone number" value={phone} disabled />
               </div>
-              {hasChanges && <div className="flex justify-end"><Button type="submit" disabled={update.isPending}><Save size={16} className="mr-2" />{update.isPending ? "Saving…" : "Save Changes"}</Button></div>}
-            </form>
+              <p className="text-xs leading-5 text-muted">These details are managed by the workspace team. Contact the team if anything needs to be corrected.</p>
+            </div>
           </Card>
         </section>
 
@@ -95,7 +70,7 @@ export function MemberProfilePage() {
           <h2 className="display mb-4 text-xl font-extrabold text-ink">Membership details</h2>
           <Card className={infoCardClass}>
             <SettingRow label="Membership type" value="Private office" />
-            <SettingRow label="Office or workspace" value={profile?.office_label ?? "Office 7 · 7-person"} />
+            <SettingRow label="Office or workspace" value={profile?.office_label ?? "—"} />
             <SettingRow label="Member since" value="January 2026" />
             <SettingRow label="Membership status" value={<span className="inline-flex items-center gap-2 text-forest"><Check size={15} />Active</span>} />
           </Card>

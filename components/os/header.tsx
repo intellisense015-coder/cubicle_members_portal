@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import {
   Search,
   Bell,
@@ -10,8 +11,6 @@ import {
   Settings2,
   LogOut,
   X,
-  Sun,
-  Moon,
   Menu,
   CalendarDays,
   Users,
@@ -21,10 +20,15 @@ import {
   DoorOpen,
   FileText,
   Megaphone,
+  Star,
   ShieldCheck,
   Wrench,
+  Home,
+  LoaderCircle,
   type LucideIcon,
 } from "lucide-react";
+import { LiquidToggle, NimbusToggleIcons } from "@/components/nimbus/liquid-toggle";
+import { LiquidNavbar, type LiquidNavItem } from "@/components/os/nimbus-liquid-navbar";
 
 // ==========================================
 // Types
@@ -45,6 +49,7 @@ export interface OsHeaderProps {
   onOpenMobileMenu?: () => void;
   onNavigate?: (href: string) => void;
   onSignOut?: () => void;
+  pendingHref?: string | null;
 }
 
 type OpenDropdown = "notifications" | "profile" | null;
@@ -63,13 +68,13 @@ type SearchModule = {
 };
 
 const SEARCH_MODULES: SearchModule[] = [
-  { label: "Dashboard", href: "/dashboard", category: "Member portal", icon: LayoutDashboard, audience: "member", keywords: "home overview" },
-  { label: "Book a room", href: "/bookings", category: "Workspace", icon: CalendarDays, audience: "member", keywords: "reserve meeting room" },
-  { label: "My bookings", href: "/my-bookings", category: "Workspace", icon: ClipboardList, audience: "member", keywords: "reservations calendar" },
+  { label: "Home", href: "/dashboard", category: "Member portal", icon: LayoutDashboard, audience: "member", keywords: "home dashboard overview" },
+  { label: "Bookings", href: "/my-bookings", category: "Workspace", icon: ClipboardList, audience: "member", keywords: "reserve meeting room reservations calendar" },
   { label: "Visitors", href: "/visitors", category: "Community", icon: Users, audience: "member", keywords: "guests reception" },
   { label: "Report an issue", href: "/issues", category: "Community", icon: Wrench, audience: "member", keywords: "support complaint maintenance" },
   { label: "Announcements", href: "/announcements", category: "Community", icon: Megaphone, audience: "member", keywords: "news updates" },
   { label: "Invoices", href: "/invoices", category: "Billing", icon: ReceiptText, audience: "member", keywords: "payments billing" },
+  { label: "Reviews", href: "/reviews", category: "Community", icon: Star, audience: "member", keywords: "feedback rating experience" },
   { label: "Profile", href: "/profile", category: "Account", icon: UserRound, audience: "member", keywords: "account personal details" },
   { label: "Overview", href: "/admin/dashboard", category: "Admin operations", icon: LayoutDashboard, audience: "admin", keywords: "admin dashboard home" },
   { label: "Members", href: "/admin/members", category: "Admin operations", icon: Users, audience: "admin", keywords: "member directory accounts" },
@@ -78,8 +83,6 @@ const SEARCH_MODULES: SearchModule[] = [
   { label: "Visitors", href: "/admin/visitors", category: "Admin operations", icon: Users, audience: "admin", keywords: "guests reception" },
   { label: "Issues & complaints", href: "/admin/issues", category: "Admin operations", icon: Wrench, audience: "admin", keywords: "support maintenance" },
   { label: "Announcements", href: "/admin/announcements", category: "Communication", icon: Megaphone, audience: "admin", keywords: "news updates" },
-  { label: "Notifications", href: "/admin/notifications", category: "Communication", icon: Bell, audience: "admin", keywords: "alerts activity" },
-  { label: "Invoices", href: "/admin/invoices", category: "Billing", icon: FileText, audience: "admin", keywords: "payments billing" },
   { label: "Admin settings", href: "/admin/settings", category: "Account", icon: Settings2, audience: "admin", keywords: "configuration preferences" },
 ];
 
@@ -89,6 +92,20 @@ const DEFAULT_NOTIFICATIONS: HeaderNotification[] = [
   { id: "n-3", title: "Visits Today", detail: "4 scheduled walk-ins arriving today", count: 4, tone: "brand", href: "/visits" },
 ];
 
+type MemberNavItem = LiquidNavItem & { route: string };
+
+const memberNavIcon = (Icon: LucideIcon) => <Icon size={18} strokeWidth={1.8} aria-hidden="true" />;
+
+const MEMBER_NAV_ITEMS: MemberNavItem[] = [
+  { label: "Home", route: "/dashboard", icon: memberNavIcon(Home), fx: "glow" },
+  { label: "Bookings", route: "/my-bookings", icon: memberNavIcon(CalendarDays), fx: "spin" },
+  { label: "Visitors", route: "/visitors", icon: memberNavIcon(Users), fx: "wave" },
+  { label: "Report issue", route: "/issues", icon: memberNavIcon(Wrench), fx: "pop" },
+  { label: "Announcements", route: "/announcements", icon: memberNavIcon(Megaphone), fx: "pop" },
+  { label: "Invoices", route: "/invoices", icon: memberNavIcon(ReceiptText), fx: "pop" },
+  { label: "Reviews", route: "/reviews", icon: memberNavIcon(Star), fx: "pop" },
+];
+
 export function OsHeader({
   userName = "Admin User",
   userRole = "Operations",
@@ -96,11 +113,13 @@ export function OsHeader({
   onOpenMobileMenu,
   onNavigate,
   onSignOut,
+  pendingHref = null,
 }: OsHeaderProps) {
+  const pathname = usePathname() || "/dashboard";
   const [openDropdown, setOpenDropdown] = useState<OpenDropdown>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
 
   const headerRef = useRef<HTMLElement>(null);
@@ -108,10 +127,8 @@ export function OsHeader({
 
   // Sync dark mode from document or storage
   useEffect(() => {
-    const isDark =
-      document.documentElement.classList.contains("dark") ||
-      document.documentElement.dataset.theme === "dark" ||
-      (window.localStorage.getItem("cubicle-theme") || window.sessionStorage.getItem("cubicle-theme")) === "dark";
+    const saved = window.localStorage.getItem("cubicle-theme") || window.sessionStorage.getItem("cubicle-theme");
+    const isDark = saved ? saved === "dark" : true;
     setIsDarkMode(isDark);
   }, []);
 
@@ -191,6 +208,8 @@ export function OsHeader({
   const totalNotifications = DEFAULT_NOTIFICATIONS.reduce((sum, n) => sum + n.count, 0);
 
   const isAdminUser = userRole.toLowerCase().includes("admin");
+  const pendingMemberIndex = pendingHref ? MEMBER_NAV_ITEMS.findIndex((item) => item.route === pendingHref) : -1;
+  const memberNavItems = MEMBER_NAV_ITEMS.map((item) => item.route === pendingHref ? { ...item, icon: <LoaderCircle size={18} strokeWidth={1.8} aria-hidden="true" className="nav-pending-spinner" /> } : item);
   const normalizedSearchQuery = searchQuery.toLowerCase().trim();
   const availableSearchModules = SEARCH_MODULES.filter(
     (item) => isAdminUser || item.audience === "member",
@@ -209,14 +228,16 @@ export function OsHeader({
       >
         {/* Left: Mobile Hamburger & Page Greeting */}
         <div className="header-left">
-          <button
-            type="button"
-            onClick={onOpenMobileMenu}
-            className="mobile-hamburger-btn"
-            aria-label="Open sidebar"
-          >
-            <Menu size={18} />
-          </button>
+          {isAdminUser && (
+            <button
+              type="button"
+              onClick={onOpenMobileMenu}
+              className="mobile-hamburger-btn"
+              aria-label="Open sidebar"
+            >
+              <Menu size={18} />
+            </button>
+          )}
 
           <div className="greeting-box">
             <span className="greeting-label">{getGreeting()}</span>
@@ -224,45 +245,33 @@ export function OsHeader({
           </div>
         </div>
 
-        {/* Center: Search Bar with Ctrl+K */}
-        <div className={`header-search-wrap ${searchFocused ? "is-focused" : ""}`}>
-          <Search size={14} className="search-leading-icon" />
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onFocus={() => {
-              setSearchFocused(true);
-              setOpenDropdown(null);
-            }}
-            placeholder="Search records, members, invoices..."
-            className="search-input"
-          />
-          <div className="search-kbd-pill">
-            <span>Ctrl K</span>
-          </div>
-
-          {/* Autocomplete Search Dropdown */}
-          {searchFocused && (
-            <div className="search-dropdown-menu">
-              <div className="search-dropdown-header">
-                {normalizedSearchQuery ? "Matching portal pages" : "Portal pages"}
-              </div>
-              {filteredSearchResults.length > 0 ? (
-                filteredSearchResults.map((result) => {
+        {/* Center: member navigation replaces the search bar; admin keeps search. */}
+        {isAdminUser ? (
+          <div className={`header-search-wrap ${searchFocused ? "is-focused" : ""}`}>
+            <Search size={14} className="search-leading-icon" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onFocus={() => {
+                setSearchFocused(true);
+                setOpenDropdown(null);
+              }}
+              placeholder="Search records, members, invoices..."
+              className="search-input"
+            />
+            <div className="search-kbd-pill"><span>Ctrl K</span></div>
+            {searchFocused && (
+              <div className="search-dropdown-menu">
+                <div className="search-dropdown-header">
+                  {normalizedSearchQuery ? "Matching portal pages" : "Portal pages"}
+                </div>
+                {filteredSearchResults.length > 0 ? filteredSearchResults.map((result) => {
                   const Icon = result.icon || Search;
                   return (
-                    <button
-                      key={result.href}
-                      type="button"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => handleSearchSelect(result.href)}
-                      className="search-dropdown-item"
-                    >
-                      <span className="search-item-icon">
-                        <Icon size={14} />
-                      </span>
+                    <button key={result.href} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => handleSearchSelect(result.href)} className="search-dropdown-item">
+                      <span className="search-item-icon"><Icon size={14} /></span>
                       <div className="search-item-info">
                         <span className="search-item-label">{result.label}</span>
                         <span className="search-item-category">{result.category}</span>
@@ -270,33 +279,40 @@ export function OsHeader({
                       <ChevronRight size={13} className="search-item-chevron" />
                     </button>
                   );
-                })
-              ) : (
-                <div className="search-empty-state">No matching screens found.</div>
-              )}
-            </div>
-          )}
-        </div>
+                }) : <div className="search-empty-state">No matching screens found.</div>}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="header-nav-wrap" aria-label="Member portal navigation" aria-busy={pendingMemberIndex >= 0}>
+            <LiquidNavbar
+              items={memberNavItems}
+              active={pendingMemberIndex >= 0 ? pendingMemberIndex : Math.max(0, MEMBER_NAV_ITEMS.findIndex((item) => pathname === item.route || pathname.startsWith(`${item.route}/`)))}
+              tone={isDarkMode ? "dark" : "light"}
+              compact={false}
+              className="member-top-tabs"
+              onChange={(index) => {
+                const href = MEMBER_NAV_ITEMS[index]?.route;
+                if (href) onNavigate?.(href);
+              }}
+            />
+          </div>
+        )}
 
         {/* Right: Actions, Theme Switch, Notifications, Profile */}
         <div className="header-actions">
-          {/* Segmented Light/Dark Mode Switcher */}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="action-icon-btn theme-switch"
-            title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
-            aria-label="Toggle theme"
-          >
-            <span className={`theme-option ${!isDarkMode ? "is-active" : ""}`}>
-              <Sun size={13} />
-              <span>Light</span>
-            </span>
-            <span className={`theme-option ${isDarkMode ? "is-active" : ""}`}>
-              <Moon size={13} />
-              <span>Dark</span>
-            </span>
-          </button>
+          {/* OS glass Light/Dark Mode Switcher */}
+          <LiquidToggle
+            checked={isDarkMode}
+            onCheckedChange={(nextTheme) => {
+              if (nextTheme !== isDarkMode) toggleTheme();
+            }}
+            tone={isDarkMode ? "dark" : "light"}
+            size={40}
+            icons={{ off: NimbusToggleIcons.sun, on: NimbusToggleIcons.moon }}
+            label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
+            className="header-theme-liquid-toggle"
+          />
 
           {/* Notifications Bell Dropdown */}
           <div className="dropdown-anchor">
@@ -461,6 +477,9 @@ export function OsHeader({
           justify-content: space-between;
           gap: 12px;
           min-height: 68px;
+          width: 100%;
+          max-width: 1900px;
+          margin-inline: auto;
           padding: 10px 16px;
           background: transparent;
           backdrop-filter: none;
@@ -498,6 +517,10 @@ export function OsHeader({
         }
 
         @media (min-width: 1024px) {
+          .solexa-header {
+            padding-inline: 36px;
+          }
+
           .mobile-hamburger-btn {
             display: none;
           }
@@ -771,13 +794,13 @@ export function OsHeader({
         .user-avatar-btn {
           display: grid;
           place-items: center;
-          width: 36px;
-          height: 36px;
-          border-radius: 12px;
+          width: 32px;
+          height: 32px;
+          border-radius: 9999px;
           border: none;
           background: var(--hdr-brand);
           color: var(--hdr-brand-text);
-          font-size: 11px;
+          font-size: 7px;
           font-weight: 700;
           cursor: pointer;
           box-shadow: 0 2px 8px rgba(0, 76, 57, 0.25);
@@ -995,6 +1018,116 @@ export function OsHeader({
 
         .profile-menu-item.danger-item:hover {
           background: var(--hdr-danger-soft);
+        }
+
+        /* Member portal navigation uses the former search slot. */
+        .header-nav-wrap {
+          min-width: 0;
+          flex: 1 1 auto;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+
+        .header-nav-wrap::-webkit-scrollbar {
+          display: none;
+        }
+
+        .member-top-tabs {
+          flex: 0 0 auto;
+          max-width: 100%;
+        }
+
+        /* The light navigation should sit flat without the Nimbus outer elevation. */
+        .member-top-tabs[data-tone="light"] .nimbus-glass {
+          box-shadow: inset 0 1px 1px var(--n-rim), inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+        }
+
+        .member-top-tabs .nimbus-item {
+          height: 38px;
+          padding-inline: 11px;
+          font-size: 11px;
+        }
+
+        .member-top-tabs .nimbus-label {
+          white-space: nowrap;
+        }
+
+        .member-top-tabs .nav-pending-spinner {
+          animation: navPendingSpin 0.8s linear infinite;
+        }
+
+        @keyframes navPendingSpin {
+          to {
+            transform: rotate(360deg);
+          }
+        }
+
+        @media (max-width: 1023px) {
+          .solexa-header {
+            flex-wrap: wrap;
+          }
+
+          .header-nav-wrap {
+            order: 3;
+            flex-basis: 100%;
+            justify-content: flex-start;
+            margin: 2px -4px 0;
+            padding-bottom: 2px;
+          }
+
+          .member-top-tabs {
+            width: max-content;
+          }
+        }
+
+        @media (max-width: 639px) {
+          /* Mobile member navigation becomes an icon-only bottom dock. */
+          .member-portal-main {
+            padding-bottom: 96px !important;
+          }
+
+          /* backdrop-filter on the sticky header would make fixed descendants scroll with it. */
+          .solexa-header.is-scrolled {
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+          }
+
+          .header-nav-wrap {
+            position: fixed;
+            left: 50%;
+            bottom: calc(16px + env(safe-area-inset-bottom));
+            z-index: 80;
+            display: flex;
+            width: max-content;
+            max-width: calc(100vw - 24px);
+            flex-basis: auto;
+            margin: 0;
+            padding: 0;
+            overflow-x: visible;
+            transform: translateX(-50%);
+            filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.18));
+          }
+
+          .member-top-tabs {
+            width: max-content;
+            max-width: calc(100vw - 24px);
+          }
+
+          .member-top-tabs .nimbus-item {
+            width: 44px;
+            height: 42px;
+            padding: 0;
+            justify-content: center;
+            gap: 0;
+            font-size: 10px;
+          }
+
+          .member-top-tabs .nimbus-label {
+            display: none;
+          }
         }
 
         /* Animation */

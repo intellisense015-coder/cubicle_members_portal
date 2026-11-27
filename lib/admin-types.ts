@@ -1,15 +1,17 @@
-import type { Announcement, Booking, Issue, Invoice, Profile, Room, Visitor, WorkingSchedule } from "./types";
+import type { Announcement, Booking, Issue, Invoice, Profile, Review, Room, Visitor, WorkingSchedule } from "./types";
 
 export type MemberAccountStatus = "active" | "suspended" | "deactivated";
 export type RoomType = "Huddle room" | "Meeting room";
 export type AdminBookingStatus = "pending" | "confirmed" | "rejected" | "cancelled" | "completed";
 export type AdminIssueStatus = "open" | "acknowledged" | "in_progress" | "waiting_for_member" | "resolved" | "closed";
 export type NotificationType = "booking" | "visitor" | "issue" | "announcement" | "invoice" | "system";
+export type PortalAccessStatus = "open" | "review_required" | "review_pending" | "suspended" | "deactivated";
 
 export interface AdminMember extends Profile {
   join_date: string;
   membership_plan: string;
   membership_status: MemberAccountStatus;
+  portal_access_status: PortalAccessStatus;
   assigned_space: string;
   last_active_at: string;
 }
@@ -78,6 +80,23 @@ export interface AdminNotification {
   created_at: string;
 }
 
+export interface AdminReview extends Review {
+  profile?: AdminMember;
+  reviewed_at?: string | null;
+  admin_note?: string | null;
+}
+
+export interface AdminAuditLog {
+  id: string;
+  actor_id: string;
+  actor_name: string;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
 export interface AdminState {
   members: AdminMember[];
   rooms: AdminRoom[];
@@ -88,6 +107,8 @@ export interface AdminState {
   announcements: Announcement[];
   invoices: AdminInvoice[];
   notifications: AdminNotification[];
+  reviews: AdminReview[];
+  audit_logs: AdminAuditLog[];
 }
 
 export interface CreateMemberInput {

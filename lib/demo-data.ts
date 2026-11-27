@@ -1,4 +1,4 @@
-import type { Announcement, Booking, DashboardData, Invoice, Issue, Profile, Room, Visitor, WorkingSchedule } from "./types";
+import type { Announcement, Booking, DashboardData, Invoice, Issue, Profile, Review, Room, Visitor, WorkingSchedule } from "./types";
 
 export const demoProfile: Profile = { id: "member-ahmed", full_name: "Ahmed Khan", email: "ahmed@thecubicle.pk", phone: "+92 300 1234567", company_name: "Northstar Studio", avatar_url: null, role: "member", office_label: "Office 7 · 7-person" };
 export const rooms: Room[] = [
@@ -26,6 +26,9 @@ export const announcements: Announcement[] = [
 export const invoices: Invoice[] = [
   { id: "invoice-1", user_id: demoProfile.id, invoice_number: "TC-2026-051", issue_date: "2026-05-01", due_date: "2026-05-07", amount: 45000, status: "issued", description: "May membership · Office 7", billing_month: "May 2026", line_items: [{ label: "Monthly office rent", amount: 40000 }, { label: "Electricity surcharge", amount: 3000 }, { label: "Internet and utilities", amount: 2000 }], sent_via: ["email", "whatsapp"], sent_at: "2026-05-01T08:30:00", pdf_url: null, admin_note: null, member_payment_status: "pending", member_marked_at: null, payment_proof_url: null, payment_reference: null, paid_at: null },
   { id: "invoice-2", user_id: demoProfile.id, invoice_number: "TC-2026-041", issue_date: "2026-04-01", due_date: "2026-04-07", amount: 45000, status: "paid", description: "April membership · Office 7", billing_month: "April 2026", line_items: [{ label: "Monthly office rent", amount: 40000 }, { label: "Electricity surcharge", amount: 3000 }, { label: "Internet and utilities", amount: 2000 }], sent_via: ["email"], sent_at: "2026-04-01T09:00:00", pdf_url: null, admin_note: null, member_payment_status: "paid", member_marked_at: "2026-04-08T10:30:00", payment_proof_url: null, payment_reference: "TC-PAY-041", paid_at: "2026-04-08T10:30:00" }
+];
+export const reviews: Review[] = [
+  { id: "review-1", user_id: demoProfile.id, rating: 5, title: "A great place to work", body: "The workspace team is responsive and the meeting rooms are always ready for client meetings.", category: "Workspace experience", status: "published", created_at: "2026-05-12T10:00:00" }
 ];
 export const schedule: WorkingSchedule = { id: "schedule-1", user_id: demoProfile.id, arrival_time: "09:00", departure_time: "21:00", effective_from: "2026-01-05", active_weekdays: [1, 2, 3, 4, 5, 6] };
 export const demoDashboard = (): DashboardData => {

@@ -1,1 +1,5 @@
-import { MemberBookingsPage } from "@/components/bookings-page"; export default MemberBookingsPage;
+import { redirect } from "next/navigation";
+
+export default function BookingsRedirect() {
+  redirect("/my-bookings");
+}

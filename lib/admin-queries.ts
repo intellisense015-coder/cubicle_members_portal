@@ -2,9 +2,9 @@
 
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createAdminAnnouncement, createAdminInvoice, createAdminMember, createAdminRoom, getAdminState, listAdminAnnouncements, listAdminBookings, listAdminInvoices, listAdminIssues, listAdminMembers, listAdminNotifications, listAdminRooms, listAdminSchedules, listAdminVisitors, markAdminNotificationRead, markAllAdminNotificationsRead, toggleAdminRoom, updateAdminAnnouncement, updateAdminBooking, updateAdminIssue, updateAdminMember, updateAdminRoom, updateAdminVisitor, updateMemberStatus, verifyAdminInvoice } from "./admin-mock-service";
+import { createAdminAnnouncement, createAdminInvoice, createAdminMember, createAdminRoom, getAdminState, listAdminAnnouncements, listAdminAuditLogs, listAdminBookings, listAdminInvoices, listAdminIssues, listAdminMembers, listAdminNotifications, listAdminReviews, listAdminRooms, listAdminSchedules, listAdminVisitors, markAdminNotificationRead, markAllAdminNotificationsRead, moderateAdminReview, toggleAdminRoom, updateAdminAnnouncement, updateAdminBooking, updateAdminIssue, updateAdminMember, updateAdminRoom, updateAdminVisitor, updateMemberPortalAccess, updateMemberStatus, verifyAdminInvoice } from "./admin-mock-service";
 import type { Announcement, BookingStatus } from "./types";
-import type { AdminIssueStatus, AdminVisitor, CreateInvoiceInput, CreateMemberInput, CreateRoomInput, MemberAccountStatus } from "./admin-types";
+import type { AdminIssueStatus, AdminVisitor, CreateInvoiceInput, CreateMemberInput, CreateRoomInput, MemberAccountStatus, PortalAccessStatus } from "./admin-types";
 
 const adminKey = ["admin-state"];
 function useAdminSync() {
@@ -35,10 +35,14 @@ export function useAdminIssues() { return useAdminList("issues", listAdminIssues
 export function useAdminAnnouncements() { return useAdminList("announcements", listAdminAnnouncements); }
 export function useAdminInvoices() { return useAdminList("invoices", listAdminInvoices); }
 export function useAdminNotifications() { return useAdminList("notifications", listAdminNotifications); }
+export function useAdminReviews() { return useAdminList("reviews", listAdminReviews); }
+export function useAdminAuditLogs() { return useAdminList("audit-logs", listAdminAuditLogs); }
 
 export function useCreateAdminMember() { return useAdminMutation((input: CreateMemberInput) => createAdminMember(input)); }
 export function useUpdateAdminMember() { return useAdminMutation((args: [string, Partial<CreateMemberInput>]) => updateAdminMember(args[0], args[1])); }
 export function useUpdateMemberStatus() { return useAdminMutation((args: [string, MemberAccountStatus]) => updateMemberStatus(args[0], args[1])); }
+export function useUpdateMemberPortalAccess() { return useAdminMutation((args: [string, PortalAccessStatus, string?]) => updateMemberPortalAccess(args[0], args[1], args[2])); }
+export function useModerateAdminReview() { return useAdminMutation((args: [string, "pending" | "published", string?]) => moderateAdminReview(args[0], args[1], args[2])); }
 export function useCreateAdminRoom() { return useAdminMutation((input: CreateRoomInput) => createAdminRoom(input)); }
 export function useUpdateAdminRoom() { return useAdminMutation((args: [string, Partial<CreateRoomInput>]) => updateAdminRoom(args[0], args[1])); }
 export function useToggleAdminRoom() { return useAdminMutation((id: string | [string]) => toggleAdminRoom(Array.isArray(id) ? id[0] : id)); }

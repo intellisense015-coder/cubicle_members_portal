@@ -1,2 +1,5 @@
-import { AdminNotifications } from "@/components/admin-pages";
-export default AdminNotifications;
+import { redirect } from "next/navigation";
+
+export default function AdminNotificationsRemoved() {
+  redirect("/admin/dashboard");
+}

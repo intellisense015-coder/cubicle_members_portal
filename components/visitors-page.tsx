@@ -11,6 +11,7 @@ import { useCancelVisitor, useCreateVisitor, useUpdateVisitor, useVisitors } fro
 import { Button, Card, EmptyState, Field, KPIStatCard, Modal, PageHeader, SkeletonLoader, StatusBadge } from "@/components/ui";
 import type { Visitor } from "@/lib/types";
 import { AppTable } from "@/components/ui/app-table";
+import { TableActionMenu } from "@/components/ui/table-action-menu";
 
 const emptyVisitor = { visitorName: "", company: "", visitDate: todayIso(), arrivalTime: "14:00", purpose: "", phone: "", notes: "" };
 const PAGE_SIZE = 5;
@@ -30,6 +31,7 @@ export function MemberVisitorsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [filter, setFilter] = useState<"upcoming" | "history">("upcoming");
   const [page, setPage] = useState(1);
+  const [isScrolling, setIsScrolling] = useState(false);
   const form = useForm({ resolver: zodResolver(visitorSchema), defaultValues: emptyVisitor });
 
   const upcoming = data.filter((visitor) => ["expected", "checked_in"].includes(visitor.status));
@@ -43,6 +45,20 @@ export function MemberVisitorsPage() {
   useEffect(() => {
     setPage((currentPage) => Math.min(currentPage, pageCount));
   }, [pageCount]);
+
+  useEffect(() => {
+    let settleTimer: number | undefined;
+    const handleScroll = () => {
+      setIsScrolling(true);
+      if (settleTimer) window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => setIsScrolling(false), 220);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (settleTimer) window.clearTimeout(settleTimer);
+    };
+  }, []);
 
   const closeForm = () => {
     setFormOpen(false);
@@ -61,7 +77,8 @@ export function MemberVisitorsPage() {
       form.setError("purpose", { message: "Add a reason for the visit" });
       return;
     }
-    const visitor: Visitor = { id: editing?.id ?? `visitor-${Date.now()}`, user_id: "member-ahmed", visitor_name: value.visitorName, company: value.company || null, visit_date: value.visitDate, arrival_time: value.arrivalTime, purpose: value.purpose, phone: value.phone || null, status: editing?.status ?? "expected", notes: value.notes || null };
+    const clientRequestId = editing?.client_request_id ?? crypto.randomUUID();
+    const visitor: Visitor = { id: editing?.id ?? clientRequestId, client_request_id: clientRequestId, user_id: "", visitor_name: value.visitorName, company: value.company || null, visit_date: value.visitDate, arrival_time: value.arrivalTime, purpose: value.purpose, phone: value.phone || null, status: editing?.status ?? "expected", notes: value.notes || null };
     if (editing) await update.mutateAsync(visitor);
     else await create.mutateAsync(visitor);
     toast.success(editing ? "Visitor updated" : "Visitor registered");
@@ -85,27 +102,23 @@ export function MemberVisitorsPage() {
   };
 
   return <div>
-    <PageHeader title="Visitors" description="Register guests before they arrive so reception can welcome them smoothly." action={<Button onClick={openCreate}><Plus size={17} className="mr-2" />Add visitor</Button>} />
+    <PageHeader title="Visitors" description="Register guests before they arrive so reception can welcome them smoothly." />
+    <Button className={`booking-page-book-button${isScrolling ? " is-scrolling" : ""}`} style={{ position: "fixed", inset: "auto 24px 24px auto", zIndex: 100 }} onClick={openCreate} aria-label="Add visitor" leftIcon={<Plus size={18} strokeWidth={2.5} />}><span className="sr-only">Add visitor</span></Button>
 
-    <div className="mb-6 grid gap-4 md:grid-cols-3">
+    <div className="mb-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
       <KPIStatCard label="Upcoming visitors" value={upcoming.length} detail="Expected or checked in" icon={CalendarDays} tone="green" />
       <KPIStatCard label="Arriving today" value={todayVisits.length} detail="Scheduled for today" icon={Clock3} tone="amber" />
       <KPIStatCard label="Checked in" value={checkedIn.length} detail="Currently at the workspace" icon={UserCheck} tone="lavender" />
     </div>
 
-    <Card className="table-card">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h2 className="display text-[24px] font-bold leading-7 text-ink">{filter === "upcoming" ? "Upcoming visitors" : "Visitor history"}</h2>
-          <p className="mt-0.5 text-[13px] leading-5 text-ink">{filter === "upcoming" ? "Guests expected at the workspace soon." : "Past visits and their arrival status."}</p>
-        </div>
-        <div className="quiet-scrollbar flex shrink-0 gap-0.5 overflow-x-auto rounded-xl bg-sage-pale p-0.5" role="tablist" aria-label="Visitor list filter">
-          <button type="button" role="tab" aria-selected={filter === "upcoming"} onClick={() => { setFilter("upcoming"); setPage(1); }} className={`min-h-8 shrink-0 rounded-lg px-3 text-xs font-bold transition ${filter === "upcoming" ? "bg-white text-forest shadow-sm" : "text-muted hover:text-ink"}`}>Upcoming</button>
-          <button type="button" role="tab" aria-selected={filter === "history"} onClick={() => { setFilter("history"); setPage(1); }} className={`min-h-8 shrink-0 rounded-lg px-3 text-xs font-bold transition ${filter === "history" ? "bg-white text-forest shadow-sm" : "text-muted hover:text-ink"}`}>History</button>
-        </div>
-      </div>
+    <div className="booking-table-tabs" role="group" aria-label="Visitor view">
+      <button type="button" onClick={() => { setFilter("upcoming"); setPage(1); }} className={filter === "upcoming" ? "is-active" : ""}>Upcoming ({upcoming.length})</button>
+      <button type="button" onClick={() => { setFilter("history"); setPage(1); }} className={filter === "history" ? "is-active" : ""}>History ({history.length})</button>
+    </div>
 
-      {isLoading ? <div className="mt-6 space-y-3"><SkeletonLoader className="h-16" /><SkeletonLoader className="h-16" /><SkeletonLoader className="h-16" /></div> : !visible.length ? <div className="mt-6"><EmptyState title={filter === "upcoming" ? "No upcoming visitors" : "No visitor history"} body="Registered guests and their visit status will appear here." /></div> : <><AppTable className="mt-5 min-w-[780px]"><thead><tr><th>Visit date</th><th>Visitor</th><th>Company</th><th>Purpose</th><th>Status</th><th className="text-right">Actions</th></tr></thead><tbody>{pageItems.map((visitor) => <tr key={visitor.id}><td><div className="leading-none"><span className="block font-semibold leading-4 text-ink">{formatDate(visitor.visit_date)}</span><span className="mt-0 block text-xs leading-4 text-ink">{formatVisitorTime(visitor.arrival_time)}</span></div></td><td><div className="flex items-center"><span className="font-bold text-ink">{visitor.visitor_name}</span></div></td><td>{visitor.company ?? "Independent"}</td><td>{visitor.purpose ?? "Visit"}</td><td><StatusBadge status={visitor.status} solid /></td><td><div className="flex justify-end gap-2"><button type="button" onClick={() => startEdit(visitor)} className="flex h-9 w-9 items-center justify-center rounded-xl bg-sage-pale text-forest" aria-label={`Edit ${visitor.visitor_name}`}><Edit3 size={15} /></button>{visitor.status === "expected" && <button type="button" onClick={() => markVisited(visitor)} className="flex h-9 w-9 items-center justify-center rounded-xl bg-lavender text-lavender-ink" aria-label={`Mark ${visitor.visitor_name} as visited`}><CheckCheck size={15} /></button>}{["expected", "checked_in"].includes(visitor.status) && <button type="button" onClick={() => cancelVisitor(visitor)} className="flex h-9 w-9 items-center justify-center rounded-xl bg-red/10 text-red" aria-label={`Cancel ${visitor.visitor_name}`}><X size={15} /></button>}</div></td></tr>)}</tbody></AppTable><div className="mt-4 flex justify-end text-xs text-muted"><div className="flex items-center gap-2"><button type="button" onClick={() => setPage((currentPage) => Math.max(1, currentPage - 1))} disabled={page === 1} className="flex h-9 w-9 items-center justify-center rounded-xl bg-sage-pale text-forest disabled:cursor-not-allowed disabled:opacity-40" aria-label="Previous page"><ChevronLeft size={16} /></button><span className="min-w-16 text-center font-semibold text-ink">Page {page} of {pageCount}</span><button type="button" onClick={() => setPage((currentPage) => Math.min(pageCount, currentPage + 1))} disabled={page === pageCount} className="flex h-9 w-9 items-center justify-center rounded-xl bg-sage-pale text-forest disabled:cursor-not-allowed disabled:opacity-40" aria-label="Next page"><ChevronRight size={16} /></button></div></div></>}
+    <Card className="table-card app-table-card">
+
+      {isLoading ? <div className="mt-6 space-y-3"><SkeletonLoader className="h-16" /><SkeletonLoader className="h-16" /><SkeletonLoader className="h-16" /></div> : !visible.length ? <div className="mt-6"><EmptyState title={filter === "upcoming" ? "No upcoming visitors" : "No visitor history"} body="Registered guests and their visit status will appear here." /></div> : <><div className="portal-desktop-table"><AppTable className="min-w-[780px]"><thead><tr><th>Visit date</th><th>Visitor</th><th>Company</th><th>Purpose</th><th>Status</th><th className="text-right">Actions</th></tr></thead><tbody>{pageItems.map((visitor) => <tr key={visitor.id}><td><div className="leading-none"><span className="block font-semibold leading-4 text-ink">{formatDate(visitor.visit_date)}</span><span className="mt-0 block text-xs leading-4 text-ink">{formatVisitorTime(visitor.arrival_time)}</span></div></td><td><div className="flex items-center"><span className="font-bold text-ink">{visitor.visitor_name}</span></div></td><td>{visitor.company ?? "Independent"}</td><td>{visitor.purpose ?? "Visit"}</td><td><StatusBadge status={visitor.status} solid /></td><td><div className="flex justify-end"><TableActionMenu ariaLabel={`Actions for ${visitor.visitor_name}`} items={[{ label: "Edit visitor", icon: <Edit3 size={15} />, onSelect: () => startEdit(visitor) }, ...(visitor.status === "expected" ? [{ label: "Check in visitor", icon: <CheckCheck size={15} />, onSelect: () => markVisited(visitor) }] : []), ...(["expected", "checked_in"].includes(visitor.status) ? [{ label: "Cancel visitor", icon: <X size={15} />, destructive: true, onSelect: () => cancelVisitor(visitor) }] : [])]} /></div></td></tr>)}</tbody></AppTable></div><div className="portal-mobile-records mt-5">{pageItems.map((visitor) => <article key={visitor.id} className="portal-mobile-record-card"><div className="portal-mobile-record-card__top"><div className="min-w-0"><p className="portal-mobile-record-card__title">{visitor.visitor_name}</p><p className="portal-mobile-record-card__muted">{visitor.company ?? "Independent"}</p></div><StatusBadge status={visitor.status} solid /></div><div className="portal-mobile-record-card__meta"><span>{formatDate(visitor.visit_date)}</span><span>·</span><span>{formatVisitorTime(visitor.arrival_time)}</span><span>·</span><span>{visitor.purpose ?? "Visit"}</span></div><div className="portal-mobile-record-card__actions"><TableActionMenu ariaLabel={`Actions for ${visitor.visitor_name}`} items={[{ label: "Edit visitor", icon: <Edit3 size={15} />, onSelect: () => startEdit(visitor) }, ...(visitor.status === "expected" ? [{ label: "Check in visitor", icon: <CheckCheck size={15} />, onSelect: () => markVisited(visitor) }] : []), ...(["expected", "checked_in"].includes(visitor.status) ? [{ label: "Cancel visitor", icon: <X size={15} />, destructive: true, onSelect: () => cancelVisitor(visitor) }] : [])]} /></div></article>)}</div><div className="mt-4 flex justify-end text-xs text-muted"><div className="flex items-center gap-2"><button type="button" onClick={() => setPage((currentPage) => Math.max(1, currentPage - 1))} disabled={page === 1} className="flex h-9 w-9 items-center justify-center rounded-xl bg-sage-pale text-forest disabled:cursor-not-allowed disabled:opacity-40" aria-label="Previous page"><ChevronLeft size={16} /></button><span className="min-w-16 text-center font-semibold text-ink">Page {page} of {pageCount}</span><button type="button" onClick={() => setPage((currentPage) => Math.min(pageCount, currentPage + 1))} disabled={page === pageCount} className="flex h-9 w-9 items-center justify-center rounded-xl bg-sage-pale text-forest disabled:cursor-not-allowed disabled:opacity-40" aria-label="Next page"><ChevronRight size={16} /></button></div></div></>}
     </Card>
 
     <Modal open={formOpen} title={editing ? "Edit visitor" : "Add visitor"} onClose={closeForm} size="lg" className="glass-modal">
